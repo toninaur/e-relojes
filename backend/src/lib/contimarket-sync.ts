@@ -294,6 +294,23 @@ export async function getContimarketStatus(container: MedusaContainer) {
   }
 }
 
+/**
+ * El JSON exacto que se manda a POST /ImportProduct para estos códigos (o,
+ * sin códigos, para los rechazados): para pasárselo a ContiMarket cuando
+ * hay que aclarar un rechazo.
+ */
+export async function buildContimarketPayload(container: MedusaContainer, codes?: string[]): Promise<ContimarketItem[]> {
+  const cm = service(container)
+  let wanted = (codes ?? []).map((c) => c.trim()).filter(Boolean)
+  if (!wanted.length) {
+    const rejected = await cm.listContimarketProducts({ status: 'error' }, { take: 100000 })
+    wanted = rejected.map((r) => r.code)
+  }
+  const set = new Set(wanted)
+  const rules = rulesFrom(await getContimarketSettings(container))
+  return (await loadStoreSnapshots(container)).filter((s) => set.has(s.code)).map((s) => buildItem(s, rules))
+}
+
 // ---- Cuándo corre -----------------------------------------------------------------
 
 let timer: NodeJS.Timeout | null = null

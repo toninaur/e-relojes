@@ -79,6 +79,22 @@ const ContimarketPage = () => {
     }
   }
 
+  // El JSON tal cual se manda a ContiMarket, para pasárselo si preguntan.
+  const downloadJson = async (codes?: string[]) => {
+    try {
+      const items = await api<unknown[]>(`/admin/contimarket/payload${codes?.length ? `?codes=${encodeURIComponent(codes.join(','))}` : ''}`)
+      if (!items.length) return toast.error('Ese producto ya no está en la tienda.')
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = codes?.length === 1 ? `contimarket-${codes[0]}.json` : `contimarket-rechazados.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (e) {
+      toast.error(`No se pudo armar el JSON: ${(e as Error).message}`)
+    }
+  }
+
   if (!status) {
     return (
       <Container className="p-6">
@@ -187,11 +203,16 @@ const ContimarketPage = () => {
 
       {status.rejected.length > 0 && (
         <Container className="p-0">
-          <div className="px-6 py-4">
-            <Heading level="h2">Rechazados por ContiMarket</Heading>
-            <Text size="small" className="text-ui-fg-subtle">
-              Se vuelven a mandar solos cuando el producto cambie o en el envío completo del día.
-            </Text>
+          <div className="flex items-start justify-between gap-x-4 px-6 py-4">
+            <div>
+              <Heading level="h2">Rechazados por ContiMarket</Heading>
+              <Text size="small" className="text-ui-fg-subtle">
+                Se vuelven a mandar solos cuando el producto cambie o en el envío completo del día.
+              </Text>
+            </div>
+            <Button size="small" variant="secondary" onClick={() => downloadJson()}>
+              Descargar JSON (todos)
+            </Button>
           </div>
           <Table>
             <Table.Header>
@@ -199,6 +220,7 @@ const ContimarketPage = () => {
                 <Table.HeaderCell>Código</Table.HeaderCell>
                 <Table.HeaderCell>Producto</Table.HeaderCell>
                 <Table.HeaderCell>Motivo</Table.HeaderCell>
+                <Table.HeaderCell />
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -207,6 +229,11 @@ const ContimarketPage = () => {
                   <Table.Cell>{r.code}</Table.Cell>
                   <Table.Cell>{r.product_id ? <a href={`/app/products/${r.product_id}`}>{r.title ?? r.code}</a> : (r.title ?? '—')}</Table.Cell>
                   <Table.Cell>{r.error ?? '—'}</Table.Cell>
+                  <Table.Cell>
+                    <Button size="small" variant="transparent" onClick={() => downloadJson([r.code])}>
+                      JSON
+                    </Button>
+                  </Table.Cell>
                 </Table.Row>
               ))}
             </Table.Body>
