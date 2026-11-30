@@ -180,9 +180,18 @@ export async function pushContimarket(
     else recordByCode.set(item.CodigoProducto, await cm.createContimarketProducts(data))
   }
 
+  // Lo que respondió ContiMarket a cada tanda, en el log de Railway: sirve de
+  // prueba (fecha, hora y respuesta) si hay que reclamarle algo a ContiMarket.
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const logResponse = (items: ContimarketItem[], result: { status: number; raw: string }) => {
+    const codes = items.slice(0, 5).map((i) => i.CodigoProducto).join(', ')
+    logger.info(`[contimarket] tanda de ${items.length} → ${result.status} ${result.raw.slice(0, 300)} (códigos: ${codes}${items.length > 5 ? ', …' : ''})`)
+  }
+
   try {
     for (const batch of batches(toSend)) {
       const first = await client.importProducts(batch)
+      logResponse(batch, first)
       if (first.ok) {
         for (const item of batch) await save(item, null)
         sent += batch.length
@@ -203,6 +212,7 @@ export async function pushContimarket(
       const rest = batch.filter((item) => !bad.has(item.CodigoProducto))
       if (!rest.length) continue
       const second = await client.importProducts(rest)
+      logResponse(rest, second)
       if (second.ok) {
         for (const item of rest) await save(item, null)
         sent += rest.length

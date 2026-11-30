@@ -2,7 +2,9 @@ import type { ContimarketItem } from './contimarket'
 
 // Cliente de la API de carga masiva de ContiMarket (PDF v1.5 y v2.2.1):
 // - POST /ImportProduct: crea o actualiza productos por CodigoProducto.
-//   Responde "Ok"; o 400 con [{ codigoproducto, mensaje }]; o 401.
+//   Responde "Ok"; o 400 con [{ codigoproducto, mensaje }]; o 401. Solo
+//   "Ok" cuenta como aceptado: un 2xx con otra cosa se trata como rechazo
+//   de la tanda (con lo que respondió, para verlo en el panel).
 // - POST /ImageManager: borra las fotos de los códigos ["G1700"]. 202 o 400.
 // Autenticación Basic con el email y la contraseña del panel de ContiMarket
 // del local (variables de entorno del servidor, nunca en la base).
@@ -14,7 +16,14 @@ export interface ContimarketCredentials {
   password: string
 }
 
-export type ImportResult = { ok: true } | { ok: false; rejected: { code: string; message: string }[]; raw: string }
+export type ImportResult =
+  | { ok: true; status: number; raw: string }
+  | { ok: false; status: number; rejected: { code: string; message: string }[]; raw: string }
+
+/** ¿Es el "Ok" de ContiMarket? (llega como JSON: "Ok", con comillas). */
+export function isOkBody(text: string): boolean {
+  return text.trim().replace(/^"([\s\S]*)"$/, '$1').trim().toLowerCase() === 'ok'
+}
 
 export class ContimarketAuthError extends Error {}
 
@@ -53,8 +62,12 @@ export function createContimarketClient(credentials: ContimarketCredentials, fet
   return {
     async importProducts(items: ContimarketItem[]): Promise<ImportResult> {
       const { status, text } = await post('/ImportProduct', items)
-      if (status >= 200 && status < 300) return { ok: true }
-      if (status === 400) return { ok: false, rejected: parseRejected(text), raw: text.slice(0, 2000) }
+      const raw = text.slice(0, 2000)
+      const success = status >= 200 && status < 300
+      if (success && isOkBody(text)) return { ok: true, status, raw }
+      if (success || status === 400) {
+        return { ok: false, status, rejected: parseRejected(text), raw: raw || `respuesta ${status} vacía` }
+      }
       throw new Error(`ContiMarket respondió ${status}: ${text.slice(0, 500)}`)
     },
     async deleteImages(codes: string[]): Promise<boolean> {

@@ -1,5 +1,5 @@
 import { batches, buildItem, type ContimarketRules, itemHash, listedStock, MAX_IMAGES, planPush, specialPrice, type StoreProductSnapshot } from '../contimarket'
-import { createContimarketClient, credentialsFromEnv, parseRejected } from '../contimarket-client'
+import { createContimarketClient, credentialsFromEnv, isOkBody, parseRejected } from '../contimarket-client'
 
 const rules: ContimarketRules = { products: 'all', price_rule: 'same', price_percent: 0, min_stock: 1, dimensions: null }
 
@@ -121,9 +121,23 @@ describe('ContiMarket: cliente HTTP', () => {
   it('manda Basic con email:contraseña a /ImportProduct y entiende "Ok"', async () => {
     const f = fakeFetch(200, '"Ok"')
     const res = await createContimarketClient(credentials, f.fn).importProducts([])
-    expect(res).toEqual({ ok: true })
+    expect(res).toEqual({ ok: true, status: 200, raw: '"Ok"' })
     expect(f.calls[0].url).toBe('https://cm.test/ImportProduct')
     expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Basic ${Buffer.from('tienda@ejemplo.com:secreta').toString('base64')}`)
+  })
+
+  it('"Ok" con o sin comillas, con espacios o en minúscula', () => {
+    for (const body of ['"Ok"', 'Ok', ' "ok"\n', 'OK']) expect(isOkBody(body)).toBe(true)
+    for (const body of ['', '""', '"Error"', '<html>Ok</html>', '[]']) expect(isOkBody(body)).toBe(false)
+  })
+
+  it('200 sin "Ok" no cuenta como aceptado: rechazo de la tanda con lo que respondió', async () => {
+    const html = await createContimarketClient(credentials, fakeFetch(200, '<html>login</html>').fn).importProducts([])
+    expect(html).toEqual({ ok: false, status: 200, rejected: [], raw: '<html>login</html>' })
+    const empty = await createContimarketClient(credentials, fakeFetch(200, '').fn).importProducts([])
+    expect(empty).toMatchObject({ ok: false, raw: 'respuesta 200 vacía' })
+    const named = await createContimarketClient(credentials, fakeFetch(200, JSON.stringify([{ codigoproducto: 'B', mensaje: 'Producto con Peso Invalido' }])).fn).importProducts([])
+    expect(named).toMatchObject({ ok: false, rejected: [{ code: 'B', message: 'Producto con Peso Invalido' }] })
   })
 
   it('400: los rechazos por producto', async () => {
