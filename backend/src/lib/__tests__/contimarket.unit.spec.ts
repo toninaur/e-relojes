@@ -1,5 +1,5 @@
-import { batches, buildItem, type ContimarketRules, itemHash, listedStock, MAX_IMAGES, planPush, specialPrice, type StoreProductSnapshot } from '../contimarket'
-import { createContimarketClient, credentialsFromEnv, isOkBody, parseRejected } from '../contimarket-client'
+import { batches, buildItem, type ContimarketRules, itemHash, listedStock, MAX_IMAGES, passBackoff, planPush, retryDelay, specialPrice, type StoreProductSnapshot } from '../contimarket'
+import { createContimarketClient, credentialsFromEnv, firewallSupportId, isOkBody, parseRejected } from '../contimarket-client'
 
 const rules: ContimarketRules = { products: 'all', price_rule: 'same', price_percent: 0, min_stock: 1, dimensions: null }
 
@@ -95,13 +95,30 @@ describe('ContiMarket: qué se manda', () => {
     expect(hidden.Stock).toBe(0)
   })
 
-  it('un producto que ContiMarket rechazó (huella null) se vuelve a mandar', () => {
+  it('un producto con huella null (rechazado antes de guardar huellas) se vuelve a mandar', () => {
     expect(planPush([a], new Map([['A', null]]))).toEqual([a])
   })
 
+  it('un rechazado esperando su retry_at no se reenvía, ni en la pasada completa; si cambió, sí', () => {
+    const waiting = new Set(['A', 'B'])
+    const previous = new Map([
+      ['A', itemHash(a)],
+      ['B', 'otra-huella'],
+    ])
+    expect(planPush([a, b], previous, false, waiting).map((i) => i.CodigoProducto)).toEqual(['B'])
+    expect(planPush([a, b], previous, true, waiting).map((i) => i.CodigoProducto)).toEqual(['B'])
+    // Llegó su retry_at (ya no está esperando): va en la pasada completa.
+    expect(planPush([a], previous, true)).toEqual([a])
+  })
+
+  it('espera de reintentos: 15 min, 1 h y después 6 h; la pasada entera 10, 30 y 60 min', () => {
+    expect([1, 2, 3, 9].map(retryDelay)).toEqual([15, 60, 360, 360].map((m) => m * 60_000))
+    expect([1, 2, 3, 9].map(passBackoff)).toEqual([10, 30, 60, 60].map((m) => m * 60_000))
+  })
+
   it('tandas por cantidad y por tamaño (límite de 10 MB)', () => {
-    const items = Array.from({ length: 450 }, (_, i) => buildItem(product({ code: `X${i}` }), rules))
-    expect(batches(items).map((x) => x.length)).toEqual([200, 200, 50])
+    const items = Array.from({ length: 250 }, (_, i) => buildItem(product({ code: `X${i}` }), rules))
+    expect(batches(items).map((x) => x.length)).toEqual([100, 100, 50])
     const size = Buffer.byteLength(JSON.stringify(items[0]))
     expect(batches(items, 1000, size * 3 + 10).every((x) => x.length <= 3)).toBe(true)
   })
@@ -129,6 +146,14 @@ describe('ContiMarket: cliente HTTP', () => {
   it('"Ok" con o sin comillas, con espacios o en minúscula', () => {
     for (const body of ['"Ok"', 'Ok', ' "ok"\n', 'OK']) expect(isOkBody(body)).toBe(true)
     for (const body of ['', '""', '"Error"', '<html>Ok</html>', '[]']) expect(isOkBody(body)).toBe(false)
+  })
+
+  it('el bloqueo del firewall (200 con "Request Rejected") es rechazo de la tanda, con su support ID', async () => {
+    const page = "<html><head><title>Request Rejected</title></head><body>The requested URL was rejected. Please consult with your administrator.<br><br>Your support ID is: 18154063063654623985<br><br></body></html>"
+    const res = await createContimarketClient(credentials, fakeFetch(200, page).fn).importProducts([])
+    expect(res).toMatchObject({ ok: false, status: 200, rejected: [] })
+    expect(res.raw).toMatch(/firewall de ContiMarket \(support ID 18154063063654623985\)/)
+    expect(firewallSupportId('"Ok"')).toBeNull()
   })
 
   it('200 sin "Ok" no cuenta como aceptado: rechazo de la tanda con lo que respondió', async () => {

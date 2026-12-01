@@ -3,8 +3,8 @@ import type { ContimarketItem } from './contimarket'
 // Cliente de la API de carga masiva de ContiMarket (PDF v1.5 y v2.2.1):
 // - POST /ImportProduct: crea o actualiza productos por CodigoProducto.
 //   Responde "Ok"; o 400 con [{ codigoproducto, mensaje }]; o 401. Solo
-//   "Ok" cuenta como aceptado: un 2xx con otra cosa se trata como rechazo
-//   de la tanda (con lo que respondió, para verlo en el panel).
+//   "Ok" cuenta como aceptado: un 2xx con otra cosa (por ejemplo la página
+//   "Request Rejected" del firewall) es rechazo de la tanda.
 // - POST /ImageManager: borra las fotos de los códigos ["G1700"]. 202 o 400.
 // Autenticación Basic con el email y la contraseña del panel de ContiMarket
 // del local (variables de entorno del servidor, nunca en la base).
@@ -63,6 +63,13 @@ export function createContimarketClient(credentials: ContimarketCredentials, fet
     async importProducts(items: ContimarketItem[]): Promise<ImportResult> {
       const { status, text } = await post('/ImportProduct', items)
       const raw = text.slice(0, 2000)
+      // Solo "Ok" es aceptado. El firewall de ContiMarket bloquea con un 200
+      // y una página HTML ("Request Rejected … support ID"): eso es un
+      // rechazo de la tanda entera, nunca un envío bueno.
+      const blocked = firewallSupportId(text)
+      if (blocked !== null) {
+        return { ok: false, status, rejected: [], raw: `Bloqueado por el firewall de ContiMarket (support ID ${blocked || 'sin número'}). ${raw.slice(0, 200)}` }
+      }
       const success = status >= 200 && status < 300
       if (success && isOkBody(text)) return { ok: true, status, raw }
       if (success || status === 400) {
@@ -75,6 +82,16 @@ export function createContimarketClient(credentials: ContimarketCredentials, fet
       return status >= 200 && status < 300
     },
   }
+}
+
+/**
+ * ¿Es la página de bloqueo del firewall de ContiMarket? Devuelve el support
+ * ID (con él ContiMarket ve qué regla bloqueó), '' si no trae, o null si no
+ * es esa página.
+ */
+export function firewallSupportId(text: string): string | null {
+  if (!/Request Rejected|The requested URL was rejected/i.test(text)) return null
+  return text.match(/support ID is:?\s*(\d+)/i)?.[1] ?? ''
 }
 
 /** [{ "codigoproducto": "1234", "mensaje": "Producto con Stock Invalido " }] → por código. */

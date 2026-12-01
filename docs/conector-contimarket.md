@@ -38,10 +38,19 @@ Todo error queda en el módulo (panel → ContiMarket).
 - Se manda solo lo que cambió (huella por producto en `contimarket_product`).
 - Un producto que ContiMarket nunca recibió y que no va (stock 0) no se crea.
 - Para sacar un producto de ContiMarket se manda con stock 0: la API no borra.
-- Tandas de 200 productos y menos de 9 MB (el límite de ContiMarket es 10 MB).
+- Tandas de 100 productos y menos de 9 MB (el límite de ContiMarket es 10 MB).
 - Si ContiMarket rechaza algunos productos de una tanda, quedan marcados con
-  su motivo y el resto se manda de nuevo sin ellos. Los rechazados se
-  reintentan en la pasada siguiente.
+  su motivo y el resto se manda de nuevo sin ellos. Un rechazado se reintenta
+  si el producto cambia o a los 15 min, 1 h y después cada 6 h (`attempts`,
+  `retry_at`), no en cada pasada.
+- Solo "Ok" cuenta como aceptado. El firewall de ContiMarket bloquea con un
+  200 y una página "Request Rejected … support ID": se toma como tanda
+  rechazada y el support ID queda en el log y en el panel (ContiMarket lo
+  necesita para ver qué regla bloqueó).
+- Si falla la pasada (sin conexión, tiempo agotado o una tanda entera
+  rechazada sin decir qué productos), se cortan las tandas que faltan y no se
+  vuelve a intentar sola por 10, 30 y después 60 min. Lo pedido desde el panel
+  no espera.
 
 ## API de ContiMarket (`lib/contimarket-client.ts`)
 

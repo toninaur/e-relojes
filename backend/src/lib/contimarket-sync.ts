@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 import { z } from 'zod'
 import { CONTIMARKET_MODULE } from '../modules/contimarket'
 import type ContimarketModuleService from '../modules/contimarket/service'
-import { batches, buildItem, type ContimarketItem, type ContimarketRules, itemHash, planPush, type StoreProductSnapshot } from './contimarket'
+import { batches, buildItem, type ContimarketItem, type ContimarketRules, itemHash, passBackoff, planPush, retryDelay, type StoreProductSnapshot } from './contimarket'
 import { ContimarketAuthError, createContimarketClient, credentialsFromEnv, type ContimarketCredentials } from './contimarket-client'
 
 // Tienda → ContiMarket. Aparte de la sincronización con Aronium (que es
@@ -153,11 +153,15 @@ export async function pushContimarket(
   const productIdByCode = new Map(items.map((x) => [x.item.CodigoProducto, x.productId]))
   const records = await cm.listContimarketProducts({}, { take: 100000 })
   const recordByCode = new Map(records.map((r) => [r.code, r]))
-  const previous = new Map(records.map((r) => [r.code, r.status === 'ok' ? r.hash : null]))
+  // Los rechazados guardan la huella de lo que se mandó: se reenvían si el
+  // producto cambió o cuando llega su retry_at, no en cada pasada.
+  const previous = new Map(records.map((r) => [r.code, r.hash ?? null]))
+  const waiting = new Set(records.filter((r) => r.status === 'error' && r.retry_at && new Date(r.retry_at).getTime() > started).map((r) => r.code))
   const toSend = planPush(
     items.map((x) => x.item),
     previous,
-    full
+    full,
+    waiting
   )
 
   let sent = 0
@@ -165,13 +169,16 @@ export async function pushContimarket(
   const now = new Date()
   const save = async (item: ContimarketItem, error: string | null) => {
     const record = recordByCode.get(item.CodigoProducto)
+    const attempts = error ? (record?.status === 'error' ? Number(record.attempts) || 0 : 0) + 1 : 0
     const data = {
       code: item.CodigoProducto,
       product_id: productIdByCode.get(item.CodigoProducto) ?? null,
       title: item.Nombre,
-      hash: error ? null : itemHash(item),
+      hash: itemHash(item),
       status: error ? ('error' as const) : ('ok' as const),
       last_error: error,
+      attempts,
+      retry_at: error ? new Date(now.getTime() + retryDelay(attempts)) : null,
       stock: item.Stock,
       price: item.PrecioContinental,
       ...(error ? {} : { sent_at: now }),
@@ -188,6 +195,10 @@ export async function pushContimarket(
     logger.info(`[contimarket] tanda de ${items.length} → ${result.status} ${result.raw.slice(0, 300)} (códigos: ${codes}${items.length > 5 ? ', …' : ''})`)
   }
 
+  // Si ContiMarket rechaza una tanda entera sin decir qué productos, las que
+  // faltan no se mandan en esta pasada: casi seguro fallarían igual.
+  let batchError: string | null = null
+
   try {
     for (const batch of batches(toSend)) {
       const first = await client.importProducts(batch)
@@ -203,9 +214,10 @@ export async function pushContimarket(
       for (const r of first.rejected) bad.set(r.code, [bad.get(r.code), r.message].filter(Boolean).join('; '))
       const named = batch.filter((item) => bad.has(item.CodigoProducto))
       if (!named.length) {
-        for (const item of batch) await save(item, `ContiMarket rechazó la tanda: ${first.raw || 'sin detalle'}`)
+        batchError = `ContiMarket rechazó la tanda: ${first.raw || 'sin detalle'}`
+        for (const item of batch) await save(item, batchError)
         rejected += batch.length
-        continue
+        break
       }
       for (const item of named) await save(item, bad.get(item.CodigoProducto)!)
       rejected += named.length
@@ -228,6 +240,12 @@ export async function pushContimarket(
     await recordError(cm, settings.id, text)
     await cm.createContimarketRuns({ status: 'error', full, reason: options.reason ?? null, sent, rejected, error: text, duration_ms: Date.now() - started })
     return { sent, rejected, error: text }
+  }
+
+  if (batchError) {
+    await recordError(cm, settings.id, batchError)
+    await cm.createContimarketRuns({ status: 'error', full, reason: options.reason ?? null, sent, rejected, error: batchError, duration_ms: Date.now() - started })
+    return { sent, rejected, error: batchError }
   }
 
   await cm.updateContimarketSettings({
@@ -264,7 +282,7 @@ export async function updateContimarketSettings(container: MedusaContainer, inpu
   const settings = await getContimarketSettings(container)
   await service(container).updateContimarketSettings({ id: settings.id, ...input })
   // Cambió qué o cómo se publica: se recalcula todo en la pasada siguiente.
-  scheduleContimarketPush(container, 'cambio de configuración en el panel')
+  scheduleContimarketPush(container, 'cambio de configuración en el panel', { force: true })
   return getContimarketStatus(container)
 }
 
@@ -272,7 +290,7 @@ export async function updateContimarketSettings(container: MedusaContainer, inpu
 export async function requestContimarketFull(container: MedusaContainer) {
   const settings = await getContimarketSettings(container)
   await service(container).updateContimarketSettings({ id: settings.id, full_requested: true })
-  scheduleContimarketPush(container, 'pedido desde el panel')
+  scheduleContimarketPush(container, 'pedido desde el panel', { force: true })
   return getContimarketStatus(container)
 }
 
@@ -287,9 +305,11 @@ export async function getContimarketStatus(container: MedusaContainer) {
     // Sin las credenciales no se manda nada (van en Railway, no en el panel).
     has_credentials: Boolean(credentialsFromEnv()),
     settings,
+    // Tras un fallo, cuándo vuelve a intentar solo (null: sin espera).
+    retry_after: contimarketBlockedUntil(),
     products_ok: sentCount,
     products_rejected: rejectedCount,
-    rejected: rejected.map((r) => ({ code: r.code, title: r.title, product_id: r.product_id, error: r.last_error, updated_at: r.updated_at })),
+    rejected: rejected.map((r) => ({ code: r.code, title: r.title, product_id: r.product_id, error: r.last_error, updated_at: r.updated_at, retry_at: r.retry_at })),
     runs,
   }
 }
@@ -316,29 +336,45 @@ export async function buildContimarketPayload(container: MedusaContainer, codes?
 let timer: NodeJS.Timeout | null = null
 let running = false
 let again = false
+let forceNext = false
 const reasons = new Set<string>()
+
+// Tras un fallo de toda la pasada (sin conexión, tiempo agotado, tanda entera
+// rechazada) se espera 10, 30 y después 60 min antes de volver a intentar,
+// en vez de insistir cada 5 minutos. Lo pedido desde el panel no espera.
+let failures = 0
+let blockedUntil = 0
+
+export function contimarketBlockedUntil(): Date | null {
+  return blockedUntil > Date.now() ? new Date(blockedUntil) : null
+}
 
 /**
  * Pide una pasada a ContiMarket en unos segundos (varias seguidas se juntan
  * en una). Nunca espera ni tira errores: quien la pide (la sincronización con
  * Aronium) sigue igual pase lo que pase con ContiMarket.
  */
-export function scheduleContimarketPush(container: MedusaContainer, reason: string) {
+export function scheduleContimarketPush(container: MedusaContainer, reason: string, options: { force?: boolean } = {}) {
   reasons.add(reason)
+  if (options.force) forceNext = true
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
     timer = null
     const why = [...reasons].join(', ')
+    const force = forceNext
     reasons.clear()
-    void runContimarketExclusive(container, { reason: why })
+    forceNext = false
+    void runContimarketExclusive(container, { reason: why, force })
   }, DEBOUNCE_MS)
   timer.unref?.()
 }
 
 /** Una pasada por vez; si piden otra mientras corre, se hace una más al terminar. */
-export async function runContimarketExclusive(container: MedusaContainer, options: { full?: boolean; reason?: string } = {}) {
+export async function runContimarketExclusive(container: MedusaContainer, options: { full?: boolean; reason?: string; force?: boolean } = {}) {
+  if (!options.force && blockedUntil > Date.now()) return null
   if (running) {
     again = true
+    if (options.force) forceNext = true
     return null
   }
   running = true
@@ -346,7 +382,17 @@ export async function runContimarketExclusive(container: MedusaContainer, option
   try {
     const outcome = await pushContimarket(container, options)
     if (outcome.sent || outcome.rejected) logger.info(`[contimarket] ${outcome.sent} enviados, ${outcome.rejected} rechazados (${options.reason ?? ''})`)
-    if (outcome.error) logger.warn(`[contimarket] ${outcome.error}`)
+    if (outcome.error && !outcome.skipped) {
+      failures += 1
+      const wait = passBackoff(failures)
+      blockedUntil = Date.now() + wait
+      logger.warn(`[contimarket] ${outcome.error} — próximo intento en ${Math.round(wait / 60_000)} min`)
+    } else if (outcome.error) {
+      logger.warn(`[contimarket] ${outcome.error}`)
+    } else if (!outcome.skipped) {
+      failures = 0
+      blockedUntil = 0
+    }
     return outcome
   } catch (error) {
     logger.error(`[contimarket] ${message(error)}`)

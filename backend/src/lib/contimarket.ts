@@ -60,7 +60,20 @@ export const CONTIMARKET_TAG = 'contimarket'
 export const MAX_IMAGES = 3
 /** El límite de ContiMarket es 10 MB por envío: se deja margen. */
 export const MAX_BATCH_BYTES = 9 * 1024 * 1024
-export const MAX_BATCH_ITEMS = 200
+/** 100 por envío: cada respuesta llega rápido (ContiMarket puede bajar las fotos antes de contestar). */
+export const MAX_BATCH_ITEMS = 100
+
+/** Espera antes de reintentar un producto rechazado: 15 min, 1 h y después cada 6 h. */
+export const RETRY_DELAYS_MS = [15 * 60_000, 60 * 60_000, 6 * 60 * 60_000]
+export function retryDelay(attempts: number): number {
+  return RETRY_DELAYS_MS[Math.min(Math.max(attempts, 1), RETRY_DELAYS_MS.length) - 1]
+}
+
+/** Espera de toda la pasada tras un fallo (sin conexión, tanda entera rechazada): 10, 30 y 60 min. */
+export const PASS_BACKOFF_MS = [10 * 60_000, 30 * 60_000, 60 * 60_000]
+export function passBackoff(failures: number): number {
+  return PASS_BACKOFF_MS[Math.min(Math.max(failures, 1), PASS_BACKOFF_MS.length) - 1]
+}
 
 /**
  * Peso (kg) y medidas (cm: largo, ancho, alto) con caja, por tipo de
@@ -176,13 +189,21 @@ export function itemHash(item: ContimarketItem): string {
 /**
  * Qué mandar: los productos cuya huella cambió (todos si `full`). Un producto
  * que ContiMarket nunca recibió y que no va (stock 0) no se manda: no hace
- * falta crearlo para decir que no hay.
+ * falta crearlo para decir que no hay. `waiting`: rechazados que todavía no
+ * llegaron a su retry_at; van solo si cambiaron (ni en la pasada completa).
  */
-export function planPush(items: ContimarketItem[], previous: Map<string, string | null>, full = false): ContimarketItem[] {
+export function planPush(
+  items: ContimarketItem[],
+  previous: Map<string, string | null>,
+  full = false,
+  waiting: Set<string> = new Set()
+): ContimarketItem[] {
   return items.filter((item) => {
     const before = previous.get(item.CodigoProducto)
     if (before === undefined) return item.Stock > 0
-    return full || before !== itemHash(item)
+    const changed = before !== itemHash(item)
+    if (waiting.has(item.CodigoProducto)) return changed
+    return full || changed
   })
 }
 
