@@ -27,6 +27,9 @@ export function isOkBody(text: string): boolean {
 
 export class ContimarketAuthError extends Error {}
 
+/** Cómo se identifica el conector ante ContiMarket (en vez del "node" de fetch). */
+export const USER_AGENT = 'E-Relojes-Conector/1.0 (+https://www.erelojes.com.py)'
+
 export function credentialsFromEnv(env: NodeJS.ProcessEnv = process.env): ContimarketCredentials | null {
   const url = (env.CONTIMARKET_URL ?? '').trim()
   const user = (env.CONTIMARKET_USER ?? '').trim()
@@ -46,7 +49,15 @@ export function createContimarketClient(credentials: ContimarketCredentials, fet
     try {
       response = await fetchImpl(`${credentials.url}${path}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: auth },
+        // User-Agent propio y charset explícito: el firewall de ContiMarket
+        // (página "Request Rejected") puede bloquear el "node" que manda fetch
+        // por defecto o un cuerpo con acentos sin charset declarado.
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          accept: 'application/json, text/plain, */*',
+          'user-agent': USER_AGENT,
+          authorization: auth,
+        },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(120_000),
       })

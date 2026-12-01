@@ -60,7 +60,9 @@ Todo error queda en el módulo (panel → ContiMarket).
 | `POST /ImageManager` | Borra las fotos de los códigos `["G1700"]` | 202 o 400 |
 
 Autenticación Basic con el email y la contraseña del panel de ContiMarket del
-local. Producción `https://www.contimarket.com/`; prueba
+local. Cada pedido va con `User-Agent: E-Relojes-Conector/1.0 (…)`,
+`Accept: application/json` y `Content-Type: application/json; charset=utf-8`
+(su firewall bloqueaba los envíos; el "node" por defecto de fetch era sospechoso). Producción `https://www.contimarket.com/`; prueba
 `https://comercios.contimarket.com` (puerto 10443 según el PDF v1.5, 8443 según
 el v2.2.1).
 

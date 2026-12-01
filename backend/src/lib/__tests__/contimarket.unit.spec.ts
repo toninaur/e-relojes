@@ -140,7 +140,12 @@ describe('ContiMarket: cliente HTTP', () => {
     const res = await createContimarketClient(credentials, f.fn).importProducts([])
     expect(res).toEqual({ ok: true, status: 200, raw: '"Ok"' })
     expect(f.calls[0].url).toBe('https://cm.test/ImportProduct')
-    expect((f.calls[0].init.headers as Record<string, string>).authorization).toBe(`Basic ${Buffer.from('tienda@ejemplo.com:secreta').toString('base64')}`)
+    const headers = f.calls[0].init.headers as Record<string, string>
+    expect(headers.authorization).toBe(`Basic ${Buffer.from('tienda@ejemplo.com:secreta').toString('base64')}`)
+    // Se identifica con nombre propio (no el "node" de fetch) y declara UTF-8.
+    expect(headers['user-agent']).toMatch(/^E-Relojes-Conector\//)
+    expect(headers['content-type']).toBe('application/json; charset=utf-8')
+    expect(headers.accept).toMatch(/application\/json/)
   })
 
   it('"Ok" con o sin comillas, con espacios o en minúscula', () => {
