@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { absoluteUrl, brand, whatsappUrl } from '@/lib/brand'
 import { brandHref, brandLetter, getBrandDirectory, type BrandSummary } from '@/lib/medusa/brands'
 import { landing } from '@/content/landing'
-import BrandLogo, { hasBrandLogo } from '@/components/BrandLogo'
+import BrandLogo from '@/components/BrandLogo'
 import StoreImage from '@/components/StoreImage'
 import { WhatsAppIcon } from '@/components/icons'
 
@@ -27,7 +28,9 @@ const ALPHABET = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 const productsLabel = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 
 export default async function BrandsPage() {
-  const { all, featured, productCount } = await getBrandDirectory()
+  const { enabled, all, featured, productCount } = await getBrandDirectory()
+  // Despublicada en Panel → Marcas.
+  if (!enabled) notFound()
 
   const groups = new Map<string, BrandSummary[]>()
   for (const b of all) {
@@ -185,7 +188,7 @@ function FeaturedCard({ brand: b }: { brand: BrandSummary }) {
             Tommy Hilfiger, si no quedan diminutos). */}
         <span className="flex items-center h-10 sm:h-11 min-w-0">
           <BrandLogo
-            handle={b.handle}
+            logo={b.logo}
             title={b.title}
             height={40}
             maxWidth={190}
@@ -223,7 +226,7 @@ function Photo({ src, className = '', sizes }: { src: string; className?: string
 
 /** Marca en el listado A–Z: logo (o la foto de un producto si no hay logo), nombre y cantidad. */
 function BrandRow({ brand: b }: { brand: BrandSummary }) {
-  const logo = hasBrandLogo(b.handle)
+  const logo = b.logo
   return (
     <Link
       href={brandHref(b.handle)}
@@ -235,7 +238,7 @@ function BrandRow({ brand: b }: { brand: BrandSummary }) {
         }`}
       >
         {logo ? (
-          <BrandLogo handle={b.handle} title={b.title} decorative height={30} maxWidth={92} />
+          <BrandLogo logo={logo} title={b.title} decorative height={30} maxWidth={92} />
         ) : b.images[0] ? (
           <StoreImage src={b.images[0]} alt="" fill sizes="56px" className="object-contain p-1" />
         ) : (

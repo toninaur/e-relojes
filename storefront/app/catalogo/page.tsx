@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, Search, X } from 'lucide-react'
+import { getBrandSettings } from '@/lib/medusa/brands'
 import { listBrands, listCategories } from '@/lib/medusa/catalog'
 import { listProductsByIds } from '@/lib/medusa/products'
 import { SORTS, searchCatalog, type FacetField, type FacetValue, type SortKey } from '@/lib/medusa/search'
@@ -68,7 +69,7 @@ const SECTIONS: { param: ListParam; field: FacetField; title: string }[] = [
 
 export default async function CatalogPage({ searchParams }: { searchParams: SearchParams }) {
   const state = parseCatalogState(await searchParams)
-  const [categories, brands] = await Promise.all([listCategories(), listBrands()])
+  const [categories, brands, brandSettings] = await Promise.all([listCategories(), listBrands(), getBrandSettings()])
 
   // categoria y marca van por handle en la URL; el índice guarda el nombre.
   const categoryName = new Map(categories.map((c) => [c.handle, c.name]))
@@ -168,8 +169,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     <>
       <div className="bg-ink text-white pt-12 pb-10 glow-dark">
         <div className="wrap">
-          {/* Viendo una sola marca: volver al listado de marcas. */}
-          {state.marca.length === 1 && heading === label('marca', state.marca[0]) && (
+          {/* Viendo una sola marca: volver al listado de marcas (si está publicado). */}
+          {brandSettings.enabled && state.marca.length === 1 && heading === label('marca', state.marca[0]) && (
             <Link
               href="/marcas"
               className="group inline-flex items-center gap-1.5 mb-3 text-[0.9rem] font-semibold text-white/60 hover:text-white no-underline transition-colors"

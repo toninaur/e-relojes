@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, ChevronDown } from 'lucide-react'
+import type { BrandLogoAsset } from '@/lib/medusa/content'
 import BrandLogo from './BrandLogo'
 import StoreImage from './StoreImage'
 
@@ -18,6 +19,7 @@ export interface MenuBrand {
   handle: string
   count: number
   image: string | null
+  logo: BrandLogoAsset | null
   /** Lugar en la lista de la portada; null si no es destacada. */
   featuredRank: number | null
 }
@@ -149,7 +151,7 @@ export default function BrandsMenu({
                           )}
                         </span>
                         <span className="flex items-center h-8 mt-2.5 opacity-90 group-hover:opacity-100 transition-opacity">
-                          <BrandLogo handle={b.handle} title={b.title} tone="light" height={24} maxWidth={128} />
+                          <BrandLogo logo={b.logo} title={b.title} tone="light" height={24} maxWidth={128} />
                         </span>
                         <span className="block text-[0.8rem] text-white/50">
                           {b.count} {b.count === 1 ? 'producto' : 'productos'}

@@ -1,6 +1,6 @@
 import { sdk } from './client'
 
-// Contenido que el cliente edita en el panel (Portada y Páginas). Lo sirve
+// Contenido que el cliente edita en el panel (Portada, Páginas y Marcas). Lo sirve
 // el backend en /store/content/:key (backend/src/lib/site-content.ts).
 
 export interface LegalPage {
@@ -22,12 +22,27 @@ export interface PerfumesContent {
   combo_product_ids: string[]
 }
 
+export interface BrandLogoAsset {
+  /** Relativa (logo de fábrica, en public/brand/logos) o del backend (subido en el panel). */
+  url: string
+  width: number
+  height: number
+}
+
+/** Panel → Marcas. `logos[handle]` null: sin logo, se muestra el nombre. */
+export interface BrandsContent {
+  enabled: boolean
+  hidden: string[]
+  logos: Record<string, BrandLogoAsset | null>
+}
+
 interface ContentMap {
   'pagina-terminos': LegalPage
   'pagina-cambios-y-devoluciones': LegalPage
   'pagina-privacidad': LegalPage
   'portada-destacados': FeaturedContent
   'portada-perfumes': PerfumesContent
+  marcas: BrandsContent
 }
 
 export type ContentKey = keyof ContentMap

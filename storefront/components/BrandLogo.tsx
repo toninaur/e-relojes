@@ -1,26 +1,24 @@
 import Image from 'next/image'
-import { BRAND_LOGOS } from '@/lib/brand-logos'
+import type { BrandLogoAsset } from '@/lib/medusa/content'
 
 // Logo de una marca en un solo color: negro sobre fondo claro (tone "dark") o
-// blanco sobre fondo oscuro (tone "light"). Los PNG son negros con
-// transparencia (lib/brand-logos.ts); el blanco se hace invirtiendo con CSS.
+// blanco sobre fondo oscuro (tone "light"). Los logos son PNG negros con
+// transparencia: los de fábrica (public/brand/logos) y los que se suben en
+// Panel → Marcas, que el panel prepara igual. El blanco se hace invirtiendo
+// con CSS.
 //
 // Tamaño óptico: un logo muy ancho ("CAROLINA HERRERA") con la misma altura
 // que uno compacto (Under Armour) se ve mucho más grande. Se reparte la misma
 // superficie entre todos: los anchos quedan más bajos y los compactos, más
 // altos, siempre dentro de `height` × `maxWidth`.
 //
-// Sin logo cargado, el nombre en la tipografía de la página.
+// Sin logo, el nombre en la tipografía de la página.
 
 /** Proporción (ancho/alto) que ocupa toda la altura disponible. */
 const REFERENCE_RATIO = 3.2
 
-export function hasBrandLogo(handle: string): boolean {
-  return handle in BRAND_LOGOS
-}
-
 export default function BrandLogo({
-  handle,
+  logo,
   title,
   height,
   maxWidth,
@@ -29,19 +27,18 @@ export default function BrandLogo({
   className = '',
   textClassName = '',
 }: {
-  handle: string
+  logo: BrandLogoAsset | null
   title: string
-  /** El nombre ya está al lado o en el link: el logo no se lee en voz alta. */
-  decorative?: boolean
   /** Alto máximo del logo, en px. */
   height: number
   /** Ancho máximo, en px. */
   maxWidth: number
   tone?: 'dark' | 'light'
+  /** El nombre ya está al lado o en el link: el logo no se lee en voz alta. */
+  decorative?: boolean
   className?: string
   textClassName?: string
 }) {
-  const logo = BRAND_LOGOS[handle]
   if (!logo) {
     return (
       <span
@@ -54,8 +51,7 @@ export default function BrandLogo({
     )
   }
 
-  const [w, h] = logo
-  const ratio = w / h
+  const ratio = logo.width / logo.height
   const area = height * height * REFERENCE_RATIO
   let displayHeight = Math.min(height, Math.max(height * 0.45, Math.sqrt(area / ratio)))
   let displayWidth = displayHeight * ratio
@@ -66,11 +62,10 @@ export default function BrandLogo({
 
   return (
     <Image
-      src={`/brand/logos/${handle}.png`}
+      src={logo.url}
       alt={decorative ? '' : title}
       width={Math.round(displayWidth)}
       height={Math.round(displayHeight)}
-      // El PNG ya es chico (160 px de alto); se sirve optimizado a 2x.
       sizes={`${Math.round(displayWidth)}px`}
       className={`select-none ${tone === 'light' ? 'invert' : ''} ${className}`}
       draggable={false}

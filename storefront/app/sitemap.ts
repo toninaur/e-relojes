@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { absoluteUrl } from '@/lib/brand'
 import { sdk } from '@/lib/medusa/client'
+import { getBrandSettings } from '@/lib/medusa/brands'
 import { listBrands, listCategories } from '@/lib/medusa/catalog'
 import { getContent } from '@/lib/medusa/content'
 import { LEGAL_PAGES } from '@/components/legal/LegalPage'
@@ -28,17 +29,19 @@ async function listProductHandles(): Promise<{ handle: string; updated_at: strin
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, categories, brands, legal] = await Promise.all([
+  const [products, categories, brands, brandSettings, legal] = await Promise.all([
     listProductHandles(),
     listCategories(),
     listBrands(),
+    getBrandSettings(),
     // Solo las páginas legales que tienen texto.
     Promise.all(LEGAL_PAGES.map(async (p) => ((await getContent(p.key))?.data.body.trim() ? p.path : null))),
   ])
   return [
     { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/catalogo'), changeFrequency: 'daily', priority: 0.9 },
-    { url: absoluteUrl('/marcas'), changeFrequency: 'weekly', priority: 0.8 },
+    // Solo si está publicada en Panel → Marcas.
+    ...(brandSettings.enabled ? [{ url: absoluteUrl('/marcas'), changeFrequency: 'weekly' as const, priority: 0.8 }] : []),
     ...categories.map((c) => ({
       url: absoluteUrl(`/catalogo?categoria=${c.handle}`),
       changeFrequency: 'daily' as const,

@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { landing } from '@/content/landing'
 import { brand, whatsappUrl } from '@/lib/brand'
 import { formatMoney } from '@/lib/format'
-import { listBrands, listCategories, listCombos, listFeaturedProducts } from '@/lib/medusa/catalog'
+import { brandHref, getBrandDirectory } from '@/lib/medusa/brands'
+import { listCategories, listCombos, listFeaturedProducts } from '@/lib/medusa/catalog'
 import { getContent } from '@/lib/medusa/content'
 import { listProducts } from '@/lib/medusa/products'
 import { DEFAULT_SORT, searchCatalog } from '@/lib/medusa/search'
@@ -28,13 +29,13 @@ function SectionHead({ title, text, dark = false }: { title: string; text?: stri
 const NEW_ARRIVALS = 4
 
 export default async function HomePage() {
-  const [banners, newArrivals, featured, allCategories, brands, perfumesContent, catalog] = await Promise.all([
+  const [banners, newArrivals, featured, allCategories, brandDirectory, perfumesContent, catalog] = await Promise.all([
     listBanners(),
     // Los últimos publicados (la tienda solo devuelve productos publicados).
     listProducts({ order: '-created_at', limit: NEW_ARRIVALS }).then((r) => r.products),
     listFeaturedProducts(),
     listCategories(),
-    listBrands(),
+    getBrandDirectory(),
     getContent('portada-perfumes'),
     // Solo para saber qué categorías tienen productos publicados.
     searchCatalog({ facets: {}, sort: DEFAULT_SORT, limit: 1, offset: 0 }),
@@ -49,7 +50,6 @@ export default async function HomePage() {
   const combos = perfumesContent
     ? await listCombos(perfumesContent.configured, perfumesContent.data.combo_product_ids)
     : []
-  const brandHandle = new Map(brands.map((b) => [b.title, b.handle]))
   // Sin diapositivas cargadas en el panel, la portada fija de content/landing.ts.
   const slides: HeroSlide[] = banners.length
     ? banners
@@ -88,20 +88,20 @@ export default async function HomePage() {
         </ul>
       </div>
 
-      {/* Marcas */}
-      <div className="py-10 border-b border-line">
-        <div className="wrap">
-          <p data-reveal className="text-center text-muted text-[0.9rem] font-semibold tracking-[0.12em] uppercase mb-6">
-            {landing.brands.title}
-          </p>
+      {/* Marcas: las de la lista de la portada que tienen productos publicados
+          y no están ocultas en Panel → Marcas, con su logo. */}
+      {brandDirectory.featured.length > 0 && (
+        <div className="py-10 border-b border-line">
+          <div className="wrap">
+            <p data-reveal className="text-center text-muted text-[0.9rem] font-semibold tracking-[0.12em] uppercase mb-6">
+              {landing.brands.title}
+            </p>
+          </div>
+          <BrandMarquee
+            brands={brandDirectory.featured.map((b) => ({ name: b.title, logo: b.logo, href: brandHref(b.handle) }))}
+          />
         </div>
-        <BrandMarquee
-          brands={landing.brands.list.map((name) => {
-            const handle = brandHandle.get(name)
-            return { name, handle: handle ?? null, href: handle ? `/catalogo?marca=${handle}` : null }
-          })}
-        />
-      </div>
+      )}
 
       {/* Nuevos ingresos */}
       {newArrivals.length > 0 && (

@@ -36,15 +36,19 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Marcas del menú "Marcas" del encabezado (cacheadas 5 min: lib/medusa/brands.ts).
+  // Despublicadas en Panel → Marcas: sin menú.
   const directory = await getBrandDirectory()
   const featuredRank = new Map(directory.featured.map((b, i) => [b.handle, i]))
-  const menuBrands: MenuBrand[] = directory.all.map((b) => ({
-    title: b.title,
-    handle: b.handle,
-    count: b.count,
-    image: b.images[0] ?? null,
-    featuredRank: featuredRank.get(b.handle) ?? null,
-  }))
+  const menuBrands: MenuBrand[] = directory.enabled
+    ? directory.all.map((b) => ({
+        title: b.title,
+        handle: b.handle,
+        count: b.count,
+        image: b.images[0] ?? null,
+        logo: b.logo,
+        featuredRank: featuredRank.get(b.handle) ?? null,
+      }))
+    : []
   return (
     <html lang="es" className={`${fraunces.variable} ${figtree.variable}`}>
       {/* Columna de alto completo: con poco contenido (carrito vacío, 404) el

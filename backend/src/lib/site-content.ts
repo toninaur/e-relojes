@@ -3,10 +3,12 @@ import { MedusaError } from '@medusajs/framework/utils'
 import { z } from 'zod'
 import { SITE_CONTENT_MODULE } from '../modules/site-content'
 import type SiteContentModuleService from '../modules/site-content/service'
+import { BUILTIN_BRAND_LOGOS, type BrandLogo } from './brand-logos'
 
 // Contenido de la tienda que el cliente edita en el panel:
 // - Páginas → páginas legales (términos, cambios y devoluciones, privacidad).
 // - Portada → productos destacados y la sección "Perfumes y decants".
+// - Marcas → si se muestra la sección, marcas ocultas y logos.
 // Cada bloque tiene una clave fija, sus campos y lo que se muestra mientras
 // nadie lo guardó. La tienda lo lee en GET /store/content/:key.
 
@@ -36,6 +38,25 @@ const perfumesSchema = z.object({
   combo_product_ids: z.array(z.string().min(1)).max(MAX_COMBOS, `Máximo ${MAX_COMBOS} combos`),
 })
 
+const logoSchema = z.object({
+  url: z.string().trim().min(1).max(1000),
+  width: z.number().int().positive().max(10_000),
+  height: z.number().int().positive().max(10_000),
+})
+
+// Marcas (menú y página /marcas de la tienda): si se muestra, qué marcas se
+// ocultan (handle de la colección) y el logo de cada una (null: sin logo, se
+// muestra el nombre). Las marcas sin productos publicados nunca se muestran.
+const brandsSchema = z.object({
+  enabled: z.boolean(),
+  hidden: z.array(z.string().trim().min(1).max(200)).max(1000),
+  logos: z.record(z.string().trim().min(1).max(200), logoSchema.nullable()),
+})
+type BrandsData = z.infer<typeof brandsSchema>
+
+const sameLogo = (a: BrandLogo | null | undefined, b: BrandLogo | null | undefined) =>
+  (a ?? null) === (b ?? null) || (!!a && !!b && a.url === b.url && a.width === b.width && a.height === b.height)
+
 function legal(title: string) {
   return { schema: legalSchema, defaults: { title, body: '' } }
 }
@@ -63,7 +84,23 @@ export const CONTENT = {
       combo_product_ids: [] as string[],
     },
   },
+  // Se guardan solo los logos que el cliente cambió; al leer se suman los de
+  // fábrica (lib/brand-logos.ts), así un logo de fábrica nuevo aparece solo.
+  marcas: {
+    schema: brandsSchema,
+    // "Decants" es una colección del catálogo, no una marca: oculta de entrada.
+    defaults: { enabled: true, hidden: ['decants'] as string[], logos: {} as BrandsData['logos'] },
+    onRead: (data: BrandsData): BrandsData => ({ ...data, logos: { ...BUILTIN_BRAND_LOGOS, ...data.logos } }),
+    onWrite: (data: BrandsData): BrandsData => ({
+      ...data,
+      hidden: [...new Set(data.hidden)],
+      logos: Object.fromEntries(Object.entries(data.logos).filter(([h, logo]) => !sameLogo(logo, BUILTIN_BRAND_LOGOS[h]))),
+    }),
+  },
 } as const
+
+type Hooks = { onRead?: (data: never) => unknown; onWrite?: (data: never) => unknown }
+const hooks = (key: ContentKey) => CONTENT[key] as Hooks
 
 export type ContentKey = keyof typeof CONTENT
 
@@ -82,10 +119,12 @@ export async function getContent(container: MedusaContainer, key: string) {
   const [row] = await service.listSiteContents({ key }, { take: 1 })
   const { schema, defaults } = CONTENT[key]
   const parsed = row ? schema.safeParse(row.data) : null
+  const data = parsed?.success ? parsed.data : defaults
+  const onRead = hooks(key).onRead as ((d: typeof data) => typeof data) | undefined
   return {
     key,
     configured: Boolean(row),
-    data: parsed?.success ? parsed.data : defaults,
+    data: onRead ? onRead(data) : data,
     updated_at: row?.updated_at ?? null,
   }
 }
@@ -96,9 +135,14 @@ export async function setContent(container: MedusaContainer, key: string, body: 
   if (!parsed.success) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, parsed.error.issues.map((i) => i.message).join('; '))
   }
+  const onWrite = hooks(key).onWrite as ((d: typeof parsed.data) => typeof parsed.data) | undefined
+  const data = onWrite ? onWrite(parsed.data) : parsed.data
   const service: SiteContentModuleService = container.resolve(SITE_CONTENT_MODULE)
   const [row] = await service.listSiteContents({ key }, { take: 1 })
-  if (row) await service.updateSiteContents({ id: row.id, data: parsed.data })
-  else await service.createSiteContents({ key, data: parsed.data })
+  // Se reemplaza el bloque entero: actualizar un campo JSON en Medusa combina
+  // lo nuevo con lo guardado, y una clave que se saca (un logo que vuelve al
+  // de fábrica) quedaba pegada.
+  if (row) await service.deleteSiteContents(row.id)
+  await service.createSiteContents({ key, data })
   return getContent(container, key)
 }
