@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/catalogo'), changeFrequency: 'daily', priority: 0.9 },
+    { url: absoluteUrl('/marcas'), changeFrequency: 'weekly', priority: 0.8 },
     ...categories.map((c) => ({
       url: absoluteUrl(`/catalogo?categoria=${c.handle}`),
       changeFrequency: 'daily' as const,

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Search, X } from 'lucide-react'
+import { ArrowLeft, Search, X } from 'lucide-react'
 import { listBrands, listCategories } from '@/lib/medusa/catalog'
 import { listProductsByIds } from '@/lib/medusa/products'
 import { SORTS, searchCatalog, type FacetField, type FacetValue, type SortKey } from '@/lib/medusa/search'
@@ -168,6 +168,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     <>
       <div className="bg-ink text-white pt-12 pb-10 glow-dark">
         <div className="wrap">
+          {/* Viendo una sola marca: volver al listado de marcas. */}
+          {state.marca.length === 1 && heading === label('marca', state.marca[0]) && (
+            <Link
+              href="/marcas"
+              className="group inline-flex items-center gap-1.5 mb-3 text-[0.9rem] font-semibold text-white/60 hover:text-white no-underline transition-colors"
+            >
+              <ArrowLeft aria-hidden className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+              Todas las marcas
+            </Link>
+          )}
           <h1 className="text-[clamp(2.2rem,5vw,3.6rem)] mb-2">{heading}</h1>
           <p className="text-white/70 m-0">
             {result.count} {result.count === 1 ? 'producto' : 'productos'}

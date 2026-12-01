@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import { Figtree, Fraunces } from 'next/font/google'
 import { brand } from '@/lib/brand'
 import { CartProvider } from '@/lib/CartContext'
+import { getBrandDirectory } from '@/lib/medusa/brands'
 import SiteHeader from '@/components/SiteHeader'
+import type { MenuBrand } from '@/components/BrandsMenu'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppFloat from '@/components/WhatsAppFloat'
 import MotionEffects from '@/components/MotionEffects'
@@ -32,7 +34,17 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Marcas del menú "Marcas" del encabezado (cacheadas 5 min: lib/medusa/brands.ts).
+  const directory = await getBrandDirectory()
+  const featuredRank = new Map(directory.featured.map((b, i) => [b.handle, i]))
+  const menuBrands: MenuBrand[] = directory.all.map((b) => ({
+    title: b.title,
+    handle: b.handle,
+    count: b.count,
+    image: b.images[0] ?? null,
+    featuredRank: featuredRank.get(b.handle) ?? null,
+  }))
   return (
     <html lang="es" className={`${fraunces.variable} ${figtree.variable}`}>
       {/* Columna de alto completo: con poco contenido (carrito vacío, 404) el
@@ -44,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         )}
         <CartProvider>
-          <SiteHeader />
+          <SiteHeader brands={menuBrands} />
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <WhatsAppFloat />

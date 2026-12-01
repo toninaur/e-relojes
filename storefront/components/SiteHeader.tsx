@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, ShoppingBag, X } from 'lucide-react'
 import { brand, whatsappUrl } from '@/lib/brand'
 import { useCart } from '@/lib/CartContext'
+import BrandsMenu, { type MenuBrand } from './BrandsMenu'
 import HeaderSearch from './HeaderSearch'
 import StoreImage from './StoreImage'
 
@@ -60,10 +61,11 @@ function useHomeSection(pathname: string): Section {
   return section
 }
 
-export default function SiteHeader() {
+export default function SiteHeader({ brands = [] }: { brands?: MenuBrand[] }) {
   const pathname = usePathname()
   const section = useHomeSection(pathname)
   const [open, setOpen] = useState(false)
+  const [brandsOpen, setBrandsOpen] = useState(false)
   const { items } = useCart()
   const cartCount = items.reduce((sum, i) => sum + i.quantity, 0)
 
@@ -100,7 +102,7 @@ export default function SiteHeader() {
           >
             {TABS.map((tab) => {
               const active = tab.match(pathname, section)
-              return (
+              const link = (
                 <Link
                   key={tab.href}
                   href={tab.href}
@@ -113,6 +115,29 @@ export default function SiteHeader() {
                 >
                   {tab.label}
                 </Link>
+              )
+              if (tab.href !== '/catalogo' || !brands.length) return link
+              // "Marcas", al lado de Catálogo: en la computadora abre el menú de
+              // marcas; en el celular lleva a /marcas.
+              const brandsActive = pathname.startsWith('/marcas')
+              return (
+                <Fragment key={tab.href}>
+                  {link}
+                  <Link
+                    href="/marcas"
+                    aria-current={brandsActive ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                    className={`${tabCls(brandsActive)} py-3.5 border-b border-[#262626] min-[900px]:hidden`}
+                  >
+                    Marcas
+                  </Link>
+                  <BrandsMenu
+                    brands={brands}
+                    open={brandsOpen}
+                    onOpenChange={setBrandsOpen}
+                    className="hidden min-[900px]:block"
+                  />
+                </Fragment>
               )
             })}
             {/* Catálogos en PDF del local (Drive), en otra pestaña. */}
@@ -135,7 +160,12 @@ export default function SiteHeader() {
             </a>
           </nav>
 
-          <HeaderSearch onOpen={() => setOpen(false)} />
+          <HeaderSearch
+            onOpen={() => {
+              setOpen(false)
+              setBrandsOpen(false)
+            }}
+          />
 
           <Link
             href="/carrito"
