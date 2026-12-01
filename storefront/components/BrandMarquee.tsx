@@ -1,9 +1,10 @@
 import Link from 'next/link'
+import BrandLogo from './BrandLogo'
 
 // Cinta de marcas que se desliza sola (portada → "Algunas de las marcas que
-// trabajamos"). Por ahora son los nombres en la tipografía de la página; si el
-// local consigue los logos con permiso de uso, se cambia el contenido de cada
-// ítem por la imagen.
+// trabajamos"). Cada marca va con su logo en gris oscuro (components/BrandLogo,
+// archivos en public/brand/logos); la que no tiene logo, con su nombre en la
+// tipografía de la página.
 //
 // La lista va dos veces seguidas y la animación corre la mitad del total, así
 // el bucle no tiene salto. La segunda copia es solo visual: se oculta a los
@@ -13,6 +14,7 @@ import Link from 'next/link'
 
 export interface MarqueeBrand {
   name: string
+  handle: string | null
   href: string | null
 }
 
@@ -32,24 +34,38 @@ export default function BrandMarquee({ brands }: { brands: MarqueeBrand[] }) {
 }
 
 function BrandList({ brands, copy = false }: { brands: MarqueeBrand[]; copy?: boolean }) {
-  const cls =
-    'font-display font-semibold text-[clamp(1.35rem,2.6vw,1.9rem)] text-[#2b2b2b] no-underline whitespace-nowrap transition-colors duration-300'
   return (
     <ul className="flex items-center shrink-0 m-0 p-0 list-none" aria-hidden={copy || undefined}>
-      {brands.map((b) => (
-        <li key={b.name} className="flex items-center px-[clamp(1.25rem,3vw,2.25rem)]">
-          {b.href ? (
-            <Link href={b.href} tabIndex={copy ? -1 : undefined} className={`${cls} hover:text-accent`}>
-              {b.name}
-            </Link>
-          ) : (
-            <span className={cls}>{b.name}</span>
-          )}
-          <span aria-hidden className="ml-[clamp(1.25rem,3vw,2.25rem)] text-[0.7rem] text-[#c9c4ba]">
-            ◆
-          </span>
-        </li>
-      ))}
+      {brands.map((b) => {
+        const mark = (
+          <BrandLogo
+            handle={b.handle ?? ''}
+            title={b.name}
+            decorative={copy || Boolean(b.href)}
+            height={44}
+            maxWidth={170}
+            // Gris oscuro en reposo; negro al pasar el mouse.
+            className="opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+            textClassName="text-[#2b2b2b] transition-colors duration-300 group-hover:text-accent"
+          />
+        )
+        return (
+          <li key={b.name} className="flex items-center h-16 px-[clamp(1.5rem,3.5vw,2.75rem)]">
+            {b.href ? (
+              <Link
+                href={b.href}
+                tabIndex={copy ? -1 : undefined}
+                aria-label={copy ? undefined : b.name}
+                className="group flex items-center no-underline"
+              >
+                {mark}
+              </Link>
+            ) : (
+              mark
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

@@ -98,7 +98,7 @@ export default async function HomePage() {
         <BrandMarquee
           brands={landing.brands.list.map((name) => {
             const handle = brandHandle.get(name)
-            return { name, href: handle ? `/catalogo?marca=${handle}` : null }
+            return { name, handle: handle ?? null, href: handle ? `/catalogo?marca=${handle}` : null }
           })}
         />
       </div>

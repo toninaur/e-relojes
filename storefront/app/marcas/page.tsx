@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { absoluteUrl, brand, whatsappUrl } from '@/lib/brand'
 import { brandHref, brandLetter, getBrandDirectory, type BrandSummary } from '@/lib/medusa/brands'
 import { landing } from '@/content/landing'
+import BrandLogo, { hasBrandLogo } from '@/components/BrandLogo'
 import StoreImage from '@/components/StoreImage'
 import { WhatsAppIcon } from '@/components/icons'
 
@@ -179,16 +180,27 @@ function FeaturedCard({ brand: b }: { brand: BrandSummary }) {
           <Photo key={src} src={src} sizes="(min-width: 1000px) 100px, 15vw" />
         ))}
       </span>
-      <span className="flex items-end justify-between gap-3 p-3.5 sm:px-5 sm:py-4">
-        <span className="min-w-0">
-          <span className="block font-display font-semibold text-[1.15rem] sm:text-[1.4rem] leading-tight truncate">{b.title}</span>
-          <span className="block text-[0.82rem] sm:text-[0.9rem] text-muted">{productsLabel(b.count)}</span>
+      <span className="flex flex-col gap-2.5 p-3.5 sm:px-5 sm:pt-5 sm:pb-4">
+        {/* El logo usa todo el ancho de la tarjeta (los muy anchos, como
+            Tommy Hilfiger, si no quedan diminutos). */}
+        <span className="flex items-center h-10 sm:h-11 min-w-0">
+          <BrandLogo
+            handle={b.handle}
+            title={b.title}
+            height={40}
+            maxWidth={190}
+            className="max-w-full h-auto"
+            textClassName="truncate !text-[1.15rem] sm:!text-[1.4rem]"
+          />
         </span>
-        <span
-          aria-hidden
-          className="hidden sm:grid place-items-center shrink-0 w-9 h-9 rounded-full border border-line transition-colors duration-300 group-hover:bg-ink group-hover:border-ink group-hover:text-white"
-        >
-          <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+        <span className="flex items-center justify-between gap-3">
+          <span className="text-[0.82rem] sm:text-[0.9rem] text-muted">{productsLabel(b.count)}</span>
+          <span
+            aria-hidden
+            className="hidden sm:grid place-items-center shrink-0 w-8 h-8 rounded-full border border-line transition-colors duration-300 group-hover:bg-ink group-hover:border-ink group-hover:text-white"
+          >
+            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </span>
         </span>
       </span>
     </Link>
@@ -209,15 +221,22 @@ function Photo({ src, className = '', sizes }: { src: string; className?: string
   )
 }
 
-/** Marca en el listado A–Z: foto chica, nombre y cantidad. */
+/** Marca en el listado A–Z: logo (o la foto de un producto si no hay logo), nombre y cantidad. */
 function BrandRow({ brand: b }: { brand: BrandSummary }) {
+  const logo = hasBrandLogo(b.handle)
   return (
     <Link
       href={brandHref(b.handle)}
       className="group lift-card !shadow-none hover:!shadow-[var(--shadow-card)] flex items-center gap-3.5 p-2.5 pr-4 rounded-xl border border-line bg-white no-underline text-ink hover:border-[#cfcac1]"
     >
-      <span className="relative w-14 h-14 shrink-0 rounded-lg border border-line bg-white overflow-hidden">
-        {b.images[0] ? (
+      <span
+        className={`relative grid place-items-center h-14 shrink-0 rounded-lg overflow-hidden ${
+          logo ? 'w-28 bg-paper px-2.5' : 'w-14 border border-line bg-white'
+        }`}
+      >
+        {logo ? (
+          <BrandLogo handle={b.handle} title={b.title} decorative height={30} maxWidth={92} />
+        ) : b.images[0] ? (
           <StoreImage src={b.images[0]} alt="" fill sizes="56px" className="object-contain p-1" />
         ) : (
           <span className="absolute inset-0 grid place-items-center bg-ink text-white font-display font-semibold">

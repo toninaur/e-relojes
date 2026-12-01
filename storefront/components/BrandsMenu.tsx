@@ -4,11 +4,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, ChevronDown } from 'lucide-react'
+import BrandLogo from './BrandLogo'
 import StoreImage from './StoreImage'
 
 // Menú "Marcas" del encabezado (computadora). Se abre al pasar el mouse o con
 // un clic: un panel oscuro de lado a lado, debajo del encabezado, con las
-// marcas destacadas (foto y nombre) y todas las demás de la A a la Z. Cada
+// marcas destacadas (foto y logo) y todas las demás de la A a la Z. Cada
 // marca lleva al catálogo con esa marca ya elegida. En el celular, "Marcas"
 // es un link a /marcas (SiteHeader).
 
@@ -147,8 +148,8 @@ export default function BrandsMenu({
                             />
                           )}
                         </span>
-                        <span className="block mt-2.5 font-display font-semibold text-[1.02rem] leading-tight truncate">
-                          {b.title}
+                        <span className="flex items-center h-8 mt-2.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                          <BrandLogo handle={b.handle} title={b.title} tone="light" height={24} maxWidth={128} />
                         </span>
                         <span className="block text-[0.8rem] text-white/50">
                           {b.count} {b.count === 1 ? 'producto' : 'productos'}
