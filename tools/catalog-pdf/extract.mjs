@@ -47,6 +47,15 @@ for (const file of files) {
         if (byBarcode.has(n)) { code = byBarcode.get(n); codeLine = i; matchedBy = 'barcode'; return }
       }
     })
+    // El código de barras manda cuando es de una variante del mismo código
+    // ("31TL22X060" en la página, código de barras de "31TL22X060 black").
+    // Si apunta a otro modelo no: suele ser un código de barras copiado.
+    if (matchedBy === 'code') {
+      for (const w of lines.flatMap((l) => l.split(/\s+/))) {
+        const other = byBarcode.get(norm(w))
+        if (other && other !== code && norm(other).startsWith(norm(code))) { code = other; matchedBy = 'barcode'; break }
+      }
+    }
     const priceLine = lines.findIndex((l) => /precio|oferta/i.test(l))
     const num = (re) => { const m = lines.join(' ').match(re); return m ? Number(m[1].replace(/\./g, '')) : null }
     const price = num(/Precio(?: de lista)?\s*:?\s*([\d.]+)/i)

@@ -17,6 +17,19 @@ Deja `catalog.json` y `img/` (~80 MB, fuera del repo). Cada página se une a un
 producto de Aronium por el código o el código de barras que aparece en ella.
 Las páginas sin código de Aronium (perfumes, termos…) quedan sin unir.
 
+### Catálogos en PowerPoint
+
+Para los .pptx (una diapositiva = un producto), descomprimir cada uno en su
+carpeta y usar `extract-pptx.mjs`; deja el mismo `catalog.json` + `img/`:
+
+```
+unzip "Damas.pptx" 'ppt/slides/*' 'ppt/slides/_rels/*' 'ppt/media/*' -d "<fuente>/Damas"
+node extract-pptx.mjs "<fuente>" "<copia de pos.db>" "<carpeta de salida>"
+```
+
+Toma la foto más grande de la diapositiva con su recorte, y saltea las
+imágenes que se repiten en muchas diapositivas (restos de la plantilla).
+
 ## 2a. Importar en la tienda local
 
 ```
