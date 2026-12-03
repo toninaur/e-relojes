@@ -47,11 +47,20 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     state.marca.length > 1 ||
     (category && brandItem)
   const landing = brandItem ?? category
-  const name = brandItem ? `Relojes y productos ${brandItem.title}` : category ? category.name : 'Catálogo'
+  // Títulos como los busca la gente en Google: "Casio en Paraguay",
+  // "Perfumes y decants en Asunción". "Relojes y productos" no servía para las
+  // marcas de perfumes o ropa.
+  const name = brandItem ? brandItem.title : category ? category.name : 'Catálogo'
   const path = brandItem ? `/catalogo?marca=${brandItem.handle}` : category ? `/catalogo?categoria=${category.handle}` : '/catalogo'
   return {
-    title: landing ? `${name} | Catálogo` : 'Catálogo',
-    description: `${name} en ${brand.legalName}: precios, stock y compra online con envíos a todo el país.`,
+    title: brandItem
+      ? `${name} en Paraguay: precios y stock`
+      : category
+        ? `${name} en Asunción y todo Paraguay`
+        : 'Catálogo de relojes, perfumes y accesorios',
+    description: landing
+      ? `${name} en ${brand.legalName}: precios en guaraníes, stock al día y compra online. Local en Asunción y envíos a todo el país.`
+      : `Catálogo de ${brand.legalName}: relojes, perfumes, decants y accesorios con precios en guaraníes, stock al día y envíos a todo el país.`,
     alternates: { canonical: path },
     openGraph: { url: absoluteUrl(path) },
     ...(otherFilters ? { robots: { index: false, follow: true } } : {}),
