@@ -12,6 +12,7 @@ import { t } from '@/lib/texts'
 import { formatMoney } from '@/lib/format'
 import { WhatsAppIcon } from '@/components/icons'
 import StoreImage from '@/components/StoreImage'
+import { trackBeginCheckout, trackPurchase, type TrackedItem } from '@/lib/analytics'
 
 // Carrito y checkout en una página. El pedido se crea en Medusa: datos de
 // contacto y dirección en el carrito, forma de entrega, pago manual y
@@ -140,6 +141,26 @@ export default function CheckoutPage() {
 
   const cartId = cart?.id
   const hasItems = items.length > 0
+
+  // Analytics: lo que hay en el carrito, con el id del producto (el mismo de
+  // la ficha y del archivo de productos).
+  const trackedItems = (): TrackedItem[] =>
+    items.map((i) => ({
+      id: i.productId,
+      name: i.title,
+      variant: i.variantTitle,
+      price: i.unitPrice,
+      quantity: i.quantity,
+    }))
+
+  // Inicio de compra: una vez por carrito, cuando se abre con productos.
+  const [checkoutTracked, setCheckoutTracked] = useState<string | null>(null)
+  useEffect(() => {
+    if (!ready || !hasItems || !cartId || checkoutTracked === cartId) return
+    setCheckoutTracked(cartId)
+    trackBeginCheckout(trackedItems(), currency.toUpperCase())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, hasItems, cartId, checkoutTracked])
 
   // Recargó la página después de confirmar: se vuelve a mostrar el pedido
   // (salvo que ya haya empezado otro carrito).
@@ -328,6 +349,13 @@ export default function CheckoutPage() {
         currency: result.order.currency_code.toUpperCase(),
         paymentMethod,
       }
+      trackPurchase(
+        result.order.id,
+        trackedItems(),
+        result.order.total,
+        placed.currency,
+        result.order.shipping_total ?? 0,
+      )
       setOrder(placed)
       savePlacedOrder(placed)
       forget()
