@@ -3,7 +3,8 @@
 
 import type { UiVariant } from '@/lib/medusa/products'
 
-const LOW_STOCK = 3
+// Con 1 o 2 se avisa cuántas quedan; desde 3, solo "En stock" (sin cantidad).
+const LOW_STOCK = 2
 
 /** Unidades sumando las variantes, o null si alguna no controla stock. */
 export function stockOf(variants: UiVariant[]): { units: number | null; inStock: boolean } {
@@ -16,7 +17,7 @@ export function stockLabel(units: number | null): string {
   if (units === null) return 'Disponible'
   if (units <= 0) return 'Sin stock'
   if (units <= LOW_STOCK) return units === 1 ? '¡Última unidad!' : `¡Últimas ${units} unidades!`
-  return `${units} unidades en stock`
+  return 'En stock'
 }
 
 export default function StockBadge({ units, className = '' }: { units: number | null; className?: string }) {
