@@ -8,6 +8,7 @@ import type { MenuBrand } from '@/components/BrandsMenu'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppFloat from '@/components/WhatsAppFloat'
 import MotionEffects from '@/components/MotionEffects'
+import Analytics from '@/components/Analytics'
 import './globals.css'
 
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' })
@@ -26,6 +27,14 @@ export const metadata: Metadata = {
   // Nombre corto al agregar la tienda a la pantalla de inicio del iPhone (el
   // ícono es app/apple-icon.png).
   appleWebApp: { title: brand.name },
+  // Verificación de Google Search Console y de dominio en Meta (variables del
+  // servicio storefront en Railway; piden deploy).
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION
+      ? { other: { 'facebook-domain-verification': process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION } }
+      : {}),
+  },
   ...(brand.demo ? { robots: { index: false, follow: false } } : {}),
 }
 
@@ -66,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <WhatsAppFloat />
         </CartProvider>
         <MotionEffects />
+        <Analytics />
       </body>
     </html>
   )

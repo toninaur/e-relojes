@@ -9,6 +9,7 @@ import StockBadge, { stockOf } from './StockBadge'
 import { t } from '@/lib/texts'
 import Price from './Price'
 import { WhatsAppIcon } from './icons'
+import { trackAddToCart, trackViewItem } from '@/lib/analytics'
 
 // Precio, selección de variante (color y/o opción), cantidad, agregar al
 // carrito y consulta por WhatsApp. El precio se actualiza según la variante.
@@ -41,13 +42,24 @@ export default function ProductPurchase({ product }: { product: UiProduct }) {
   const inCart = selected ? (cartItems.find((i) => i.variantId === selected.id)?.quantity ?? 0) : 0
   const available = selected ? selected.stock - inCart : 0
   const name = product.name
+  const tracked = (price: number, quantity = 1, variant: string | null = null) => ({
+    id: product.id, name, brand: product.brand, category: product.categories[0]?.name, variant, price, quantity,
+  })
+
+  useEffect(() => {
+    trackViewItem(tracked(product.price), product.currency.toUpperCase())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id])
 
   const add = async () => {
     if (!selected) return
     setMessage(null)
     const result = await addItem(selected.id, quantity)
     setMessage(result.ok ? { ok: true, text: t.added } : { ok: false, text: result.error })
-    if (result.ok) setQuantity(1)
+    if (result.ok) {
+      trackAddToCart(tracked(selected.price, quantity, variants.length > 1 ? selected.title : null), product.currency.toUpperCase())
+      setQuantity(1)
+    }
   }
 
   const ref = selected?.sku ?? product.ref
