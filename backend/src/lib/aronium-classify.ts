@@ -65,7 +65,11 @@ export function classify(
   const name = normalize(item.name)
   // En el local los grupos de Aronium son casi todos marcas ("Curren",
   // "Armani"): si el nombre no la dice, vale la del grupo.
-  const brand = findBrand(name, brands) ?? (item.group ? findBrand(normalize(item.group), brands, true) : null)
+  let brand = findBrand(name, brands) ?? (item.group ? findBrand(normalize(item.group), brands, true) : null)
+  // "Armani" a secas es Emporio Armani, salvo los modelos AX…, que son de
+  // Armani Exchange ("Armani AX1325 Caucho Blanco").
+  const exchangeModel = /\bAX\d{4}/i
+  if (brand === 'Emporio Armani' && exchangeModel.test(item.name) && brands.includes('Armani Exchange')) brand = 'Armani Exchange'
   // Tipo: por palabras del nombre, o el de la marca si vende una sola cosa.
   const keywordType =
     TYPE_KEYWORDS.find(([pattern]) => pattern.test(item.name))?.[1] ??

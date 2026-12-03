@@ -227,6 +227,7 @@ export const BRAND_ALIASES: Record<string, string> = {
   'paco rabanne': 'Paco Rabanne',
   'sun stone': 'Sun+Stone',
   levis: "Levi's",
+  asad: 'Lattafa',
   qyq: 'Q&Q',
 }
 

@@ -16,6 +16,13 @@ describe('clasificación de productos nuevos de Aronium', () => {
     expect(run('AR11521 Dos tonos', 'Armani').brand).toBe('Emporio Armani')
   })
 
+  it('los Armani AX son de Armani Exchange, y ASAD es de Lattafa', () => {
+    expect(run('Armani AX1325 Caucho Blanco', 'Armani').brand).toBe('Armani Exchange')
+    expect(run('Armani Cuero Marrón Dial Azul AX2501', 'Armani').brand).toBe('Armani Exchange')
+    expect(run('Armani Plateado Dial Negro AR2460', 'Armani').brand).toBe('Emporio Armani')
+    expect(run('Kit egy orient masculino mini ASAD - 5 de 30ml', null).brand).toBe('Lattafa')
+  })
+
   it('el nombre manda sobre el grupo', () => {
     expect(run('Emporio Armani AR11521 Dos tonos', 'Varios').brand).toBe('Emporio Armani')
   })
