@@ -1,11 +1,10 @@
 import Image from 'next/image'
 import type { BrandLogoAsset } from '@/lib/medusa/content'
 
-// Logo de una marca en un solo color: negro sobre fondo claro (tone "dark") o
-// blanco sobre fondo oscuro (tone "light"). Los logos son PNG negros con
-// transparencia: los de fábrica (public/brand/logos) y los que se suben en
-// Panel → Marcas, que el panel prepara igual. El blanco se hace invirtiendo
-// con CSS.
+// Logo de una marca en sus colores (PNG con transparencia: los de fábrica de
+// public/brand/logos y los que se suben en Panel → Marcas). Sobre fondo oscuro
+// (tone "light") va dentro de una placa blanca, para que un logo negro o de
+// color se lea igual; sin logo, el nombre va en el color del texto.
 //
 // Tamaño óptico: un logo muy ancho ("CAROLINA HERRERA") con la misma altura
 // que uno compacto (Under Armour) se ve mucho más grande. Se reparte la misma
@@ -60,15 +59,19 @@ export default function BrandLogo({
     displayHeight = maxWidth / ratio
   }
 
-  return (
+  const image = (
     <Image
       src={logo.url}
       alt={decorative ? '' : title}
       width={Math.round(displayWidth)}
       height={Math.round(displayHeight)}
       sizes={`${Math.round(displayWidth)}px`}
-      className={`select-none ${tone === 'light' ? 'invert' : ''} ${className}`}
+      className={`select-none ${className}`}
       draggable={false}
     />
   )
+  if (tone === 'light') {
+    return <span className="inline-flex items-center rounded-md bg-white px-2 py-1">{image}</span>
+  }
+  return image
 }

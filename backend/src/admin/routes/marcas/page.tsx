@@ -157,9 +157,9 @@ const MarcasPage = () => {
         <div className="px-6 py-4">
           <Heading level="h2">Marcas y logos</Heading>
           <Text size="small" className="text-ui-fg-subtle">
-            Subí el logo en PNG (mejor con fondo transparente), JPG o SVG. Se pasa solo a un color: negro sobre fondo claro y
-            blanco sobre el menú oscuro, como se ve en la vista previa. Si queda un recuadro macizo, probá con una imagen
-            del logo sobre fondo blanco.
+            Subí el logo en PNG (mejor con fondo transparente), JPG o SVG. Se guarda en sus colores: si no tiene
+            transparencia, se le quita el fondo (el color de las esquinas). En el menú oscuro va sobre una placa blanca,
+            como se ve en la vista previa. Si queda un recuadro de fondo, probá con un PNG transparente.
             {missingLogos.length > 0 && ` Sin logo (se muestra el nombre): ${missingLogos.join(', ')}.`}
           </Text>
         </div>
@@ -260,7 +260,7 @@ const MarcasPage = () => {
   )
 }
 
-/** El logo como se ve en la tienda: negro sobre claro y blanco sobre oscuro. */
+/** El logo como se ve en la tienda: sobre fondo claro y, en el menú oscuro, sobre una placa blanca. */
 const LogoPreview = ({ src, title, hasLogo }: { src: string | null; title: string; hasLogo: boolean }) => {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [src])
@@ -279,7 +279,9 @@ const LogoPreview = ({ src, title, hasLogo }: { src: string | null; title: strin
         <img src={src} alt="" className="max-h-6 max-w-full" onError={() => setFailed(true)} />
       </div>
       <div className="grid flex-1 place-items-center bg-[#0d0d0d] px-2">
-        <img src={src} alt="" className="max-h-6 max-w-full invert" />
+        <span className="grid place-items-center rounded bg-white px-1.5 py-0.5">
+          <img src={src} alt="" className="max-h-5 max-w-full" />
+        </span>
       </div>
     </div>
   )

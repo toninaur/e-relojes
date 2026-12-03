@@ -1,5 +1,5 @@
-// Logos de fábrica de las marcas: public/brand/logos/<handle>.png, en negro
-// sobre transparente, recortados y de 160 px de alto como máximo. La lista
+// Logos de fábrica de las marcas: public/brand/logos/<handle>.png, en sus
+// colores sobre transparente, recortados y de 160 px de alto como máximo. La lista
 // que manda es la del backend (backend/src/lib/brand-logos.ts, que el panel
 // puede cambiar); esta copia solo se usa si el backend no responde
 // (lib/medusa/brands.ts). Para sumar uno de fábrica: el PNG acá y la entrada

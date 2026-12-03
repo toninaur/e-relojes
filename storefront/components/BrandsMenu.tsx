@@ -150,7 +150,7 @@ export default function BrandsMenu({
                             />
                           )}
                         </span>
-                        <span className="flex items-center h-8 mt-2.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                        <span className="flex items-center h-9 mt-2.5">
                           <BrandLogo logo={b.logo} title={b.title} tone="light" height={24} maxWidth={128} />
                         </span>
                         <span className="block text-[0.8rem] text-white/50">

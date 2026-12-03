@@ -3,7 +3,7 @@ import type { BrandLogoAsset } from '@/lib/medusa/content'
 import BrandLogo from './BrandLogo'
 
 // Cinta de marcas que se desliza sola (portada → "Algunas de las marcas que
-// trabajamos"). Cada marca va con su logo en gris oscuro (components/BrandLogo;
+// trabajamos"). Cada marca va con su logo en sus colores (components/BrandLogo;
 // los logos se cambian en Panel → Marcas); la que no tiene logo, con su nombre
 // en la tipografía de la página.
 //
@@ -51,8 +51,7 @@ function BrandList({ brands, copy = false }: { brands: MarqueeBrand[]; copy?: bo
               decorative
               height={44}
               maxWidth={170}
-              // Gris oscuro en reposo; negro al pasar el mouse.
-              className="opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+              className="transition-transform duration-300 group-hover:scale-[1.04]"
               textClassName="text-[#2b2b2b] transition-colors duration-300 group-hover:text-accent"
             />
           </Link>

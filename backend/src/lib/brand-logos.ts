@@ -1,5 +1,5 @@
 // Logos de fábrica de las marcas (handle de la colección → archivo). Los PNG
-// están en la tienda: storefront/public/brand/logos/, en negro sobre
+// están en la tienda: storefront/public/brand/logos/, en sus colores sobre
 // transparente, recortados y de 160 px de alto como máximo. Panel → Marcas
 // puede reemplazarlos, quitarlos o sumar los que faltan (lib/site-content.ts).
 export type BrandLogo = { url: string; width: number; height: number }

@@ -1,13 +1,13 @@
 // Prepara en el navegador un logo que sube el cliente (Panel → Marcas) para
-// que quede igual que los de fábrica (storefront/public/brand/logos): negro
-// sobre transparente, sin bordes vacíos y de 160 px de alto como máximo. La
-// tienda lo pasa a blanco sobre fondo oscuro.
+// que quede igual que los de fábrica (storefront/public/brand/logos): en sus
+// colores sobre transparente, sin bordes vacíos y de 160 px de alto como
+// máximo. En el menú oscuro la tienda lo pone sobre una placa blanca.
 //
-// - Con transparencia (PNG o SVG): se usa tal cual, pasado a negro.
+// - Con transparencia (PNG o SVG): se usa tal cual.
 // - Sin transparencia (JPG, captura de un catálogo): el color de las esquinas
-//   se toma como fondo y se vuelve transparente; lo que se diferencia de ese
-//   color queda en negro. Sirve tanto para un logo oscuro sobre blanco como
-//   para letras blancas sobre un recuadro de color que ocupa toda la imagen.
+//   se toma como fondo y se vuelve transparente; lo demás conserva su color.
+//   Un logo de letras blancas sobre un recuadro de color que ocupa toda la
+//   imagen queda como el recuadro con las letras caladas.
 //
 // El resultado siempre es un PNG nuevo: de un SVG no se guarda nada más que
 // los píxeles.
@@ -67,7 +67,7 @@ export async function processLogo(file: File): Promise<ProcessedLogo> {
         const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]))
         alpha = Math.max(0, Math.min(255, Math.round((diff - 24) * 2.2)))
       }
-      d[i] = d[i + 1] = d[i + 2] = 0
+      // Lo que no es fondo conserva su color.
       d[i + 3] = alpha
       if (alpha > 10) {
         if (x < minX) minX = x
