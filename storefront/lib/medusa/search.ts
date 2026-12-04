@@ -142,7 +142,11 @@ export async function searchCatalog(input: CatalogSearch): Promise<CatalogSearch
           ],
         },
       },
-      cache: 'no-store',
+      // La misma búsqueda (mismos filtros y página) se responde desde la
+      // caché por 60 s: con mucho tráfico el backend recibe una consulta por
+      // minuto por búsqueda, no una por visita. La portada solo pide el total.
+      cache: 'force-cache',
+      next: { revalidate: 60 },
     })
     const result = results[0]
     const facets = emptyFacets()

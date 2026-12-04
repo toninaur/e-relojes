@@ -14,6 +14,14 @@ import { jsonLd, productJsonLd } from '@/lib/seo'
 
 type Params = Promise<{ slug: string }>
 
+// Cada ficha se genera la primera vez que alguien la abre y se guarda: las
+// visitas siguientes no llegan al backend. Se renueva cada 60 s en segundo
+// plano; si en ese momento el backend falla, sigue la versión anterior.
+export const revalidate = 60
+export async function generateStaticParams() {
+  return []
+}
+
 const RELATED = 4
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

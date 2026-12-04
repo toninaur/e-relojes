@@ -173,6 +173,8 @@ export interface ProductQuery {
   order?: string
   limit?: number
   offset?: number
+  /** Lanzar el error del backend en vez de devolver una lista vacía. */
+  throwOnError?: boolean
 }
 
 export interface ProductPage {
@@ -182,7 +184,10 @@ export interface ProductPage {
 
 export async function listProducts(params: ProductQuery = {}): Promise<ProductPage> {
   const region = await getRegion()
-  if (!region) return { products: [], count: 0 }
+  if (!region) {
+    if (params.throwOnError) throw new Error('[medusa] sin región: el backend no responde')
+    return { products: [], count: 0 }
+  }
 
   const query: Record<string, unknown> = {
     region_id: region.id,
@@ -206,6 +211,7 @@ export async function listProducts(params: ProductQuery = {}): Promise<ProductPa
     return { products: products.map((p) => toUiProduct(p, region.currency_code)), count }
   } catch (err) {
     console.error('[medusa] no se pudieron obtener los productos', err)
+    if (params.throwOnError) throw err
     return { products: [], count: 0 }
   }
 }
@@ -219,7 +225,9 @@ export async function listProductsByIds(ids: string[]): Promise<UiProduct[]> {
 }
 
 export async function getProductBySlug(slug: string): Promise<UiProduct | null> {
-  const { products } = await listProducts({ handle: slug, limit: 1 })
+  // Si el backend no responde se lanza el error (no "no existe"): así la
+  // ficha guardada no se reemplaza por un 404.
+  const { products } = await listProducts({ handle: slug, limit: 1, throwOnError: true })
   return products[0] ?? null
 }
 
