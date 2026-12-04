@@ -70,6 +70,14 @@ devoluciones, y privacidad. Se guardan en el módulo `site-content`
 destacados son los productos con el tag `destacado` y los combos, los productos
 que se llaman "Combo…".
 
+En el panel → **Marcas**, además de ocultar marcas y cambiar logos, se eligen
+las **marcas destacadas** (cinta de la portada y primeras en el menú y en
+`/marcas`, hasta 16). Sin elegir ninguna son automáticas: las 12 con más
+productos publicados. Siempre van de la que más productos tiene a la que menos.
+
+El banner de la portada lleva, junto al botón de cada diapositiva, "Ver marcas"
+(si la sección Marcas está publicada) y "Escribinos por WhatsApp".
+
 ## Panel en español
 
 El panel abre en español (cada usuario lo puede cambiar en su perfil) y usa las
@@ -97,8 +105,8 @@ Medusa; volver a correrlo al actualizar Medusa.
 | Dato en la tienda | Dónde se carga en Medusa |
 |---|---|
 | Nombre | Título del producto, con la marca ("Tissot PRX"). La tienda muestra la marca arriba y el modelo como título. |
-| Marca | Colección |
-| Categoría | Categorías: Caballeros, Damas, Casio, Perfumes y decants, Lentes de sol, Joyas y pulseras, Bolsos y billeteras, Organizadores y accesorios |
+| Marca | Colección. Casio Edifice y Casio G-Shock son marcas aparte de Casio (los tres en la categoría Casio) |
+| Categoría | Categorías: Caballeros, Damas, Casio, Perfumes y decants, Lentes de sol, Joyas y pulseras, Bolsos y billeteras, Organizadores y accesorios. Los relojes Casio van a Casio y también a Damas o Caballeros (Damas: "Damas" en el nombre o Baby-G) |
 | Referencia | SKU de la variante (o metadata `ref`) |
 | Características (chips) | Recuadro **Filtros de la tienda** del producto, una por línea (metadata `specs`, separadas por ` \| `) |
 | Destacado en el inicio | Panel → **Portada** (hasta 8) |

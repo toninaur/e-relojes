@@ -8,11 +8,13 @@ import { BUILTIN_BRAND_LOGOS, type BrandLogo } from './brand-logos'
 // Contenido de la tienda que el cliente edita en el panel:
 // - Páginas → páginas legales (términos, cambios y devoluciones, privacidad).
 // - Portada → productos destacados y la sección "Perfumes y decants".
-// - Marcas → si se muestra la sección, marcas ocultas y logos.
+// - Marcas → si se muestra la sección, marcas ocultas, destacadas y logos.
 // Cada bloque tiene una clave fija, sus campos y lo que se muestra mientras
 // nadie lo guardó. La tienda lo lee en GET /store/content/:key.
 
 export const MAX_FEATURED = 8
+/** Marcas destacadas: cinta de la portada y primeras en el menú y en /marcas. */
+export const MAX_FEATURED_BRANDS = 16
 export const MAX_COMBOS = 12
 
 const text = (max: number) => z.string().trim().max(max)
@@ -45,11 +47,17 @@ const logoSchema = z.object({
 })
 
 // Marcas (menú y página /marcas de la tienda): si se muestra, qué marcas se
-// ocultan (handle de la colección) y el logo de cada una (null: sin logo, se
-// muestra el nombre). Las marcas sin productos publicados nunca se muestran.
+// ocultan (handle de la colección), cuáles son destacadas y el logo de cada una
+// (null: sin logo, se muestra el nombre). Las marcas sin productos publicados
+// nunca se muestran. `featured` vacío: automáticas, las que más productos
+// publicados tienen; la tienda las ordena siempre de más a menos productos.
 const brandsSchema = z.object({
   enabled: z.boolean(),
   hidden: z.array(z.string().trim().min(1).max(200)).max(1000),
+  featured: z
+    .array(z.string().trim().min(1).max(200))
+    .max(MAX_FEATURED_BRANDS, `Máximo ${MAX_FEATURED_BRANDS} marcas destacadas`)
+    .default([]),
   logos: z.record(z.string().trim().min(1).max(200), logoSchema.nullable()),
 })
 type BrandsData = z.infer<typeof brandsSchema>
@@ -89,11 +97,17 @@ export const CONTENT = {
   marcas: {
     schema: brandsSchema,
     // "Decants" es una colección del catálogo, no una marca: oculta de entrada.
-    defaults: { enabled: true, hidden: ['decants'] as string[], logos: {} as BrandsData['logos'] },
+    defaults: {
+      enabled: true,
+      hidden: ['decants'] as string[],
+      featured: [] as string[],
+      logos: {} as BrandsData['logos'],
+    },
     onRead: (data: BrandsData): BrandsData => ({ ...data, logos: { ...BUILTIN_BRAND_LOGOS, ...data.logos } }),
     onWrite: (data: BrandsData): BrandsData => ({
       ...data,
       hidden: [...new Set(data.hidden)],
+      featured: [...new Set(data.featured)],
       logos: Object.fromEntries(Object.entries(data.logos).filter(([h, logo]) => !sameLogo(logo, BUILTIN_BRAND_LOGOS[h]))),
     }),
   },

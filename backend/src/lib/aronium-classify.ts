@@ -6,7 +6,7 @@ import { BRAND_ALIASES, BRAND_DEFAULT_TYPE, CATEGORY_DEFAULT_TYPE, GROUP_ALIASES
 
 export interface Classification {
   category: string | null
-  /** Otras categorías donde también va (un Casio de mujer: también "Damas"). */
+  /** Otras categorías donde también va (un reloj Casio: también "Damas" o "Caballeros"). */
   extraCategories: string[]
   brand: string | null
   type: string | null
@@ -14,6 +14,17 @@ export interface Classification {
 
 /** Reloj de mujer: en el local dicen "Damas" en el nombre. */
 export const WOMEN = /\b(damas?|mujer(es)?|ladies|femenino)\b/
+
+/** Baby-G es la línea de mujer de Casio, aunque el nombre no diga "Damas". */
+const CASIO_WOMEN_LINE = /\bbaby g\b/
+
+/**
+ * Dama o caballero de un reloj Casio, por su nombre (ya normalizado): los de
+ * mujer dicen "Damas" o son Baby-G; el resto, Caballeros.
+ */
+export function casioGenderCategory(normalizedName: string): 'Damas' | 'Caballeros' {
+  return WOMEN.test(normalizedName) || CASIO_WOMEN_LINE.test(normalizedName) ? 'Damas' : 'Caballeros'
+}
 
 /** Sin acentos, minúsculas, y todo lo que no es letra o número como espacio. */
 export function normalize(text: string): string {
@@ -53,6 +64,20 @@ export const CATEGORY_BY_TYPE: Record<string, string> = {
 // nombre no dice "reloj": palabras de reloj o el código de modelo de la marca.
 const WATCH_HINT = /\b(dial|bisel|cron[oó]grafo|autom[aá]tico|cuarzo|sumergible|caucho|ac\.? inox|n[uú]meros romanos)\b|\b(17[0-9]{5}|DZ[0-9]{4}|K[0-9][A-Z0-9]{5,}|AR[0-9]{4,5}|AX[0-9]{4}|ES[0-9]{4}|FS[0-9]{4}|ME[0-9]{4}|BQ[0-9]{4}|MK[0-9]{4}|NAP[A-Z0-9]{4,}|USC[0-9]{4,}|TW[0-9][A-Z0-9]{5,}|GW[0-9]{4,})\b/i
 
+/** Casio y sus líneas que la tienda muestra como marcas aparte (Casio Edifice, Casio G-Shock). */
+export const isCasio = (brand: string | null | undefined) => brand === 'Casio' || !!brand?.startsWith('Casio ')
+
+/**
+ * Línea de un producto Casio que va como marca aparte: por el nombre
+ * ("Edifice", "Edifce", "G-Shock") o, si no la dice, por el grupo de Aronium.
+ * Baby-G y los demás (los DW-291H no son G-Shock) quedan en Casio: null.
+ */
+export function casioLine(name: string, group?: string | null): 'Casio Edifice' | 'Casio G-Shock' | null {
+  const byText = (text: string) =>
+    /\bedifi?ce\b/.test(text) ? 'Casio Edifice' : /\bg ?shock\b/.test(text) ? 'Casio G-Shock' : null
+  return byText(normalize(name)) ?? (group ? byText(normalize(group)) : null)
+}
+
 /**
  * @param categories nombres de las categorías que existen en la tienda
  * @param brands     nombres de las marcas (colecciones) que existen en la tienda
@@ -78,7 +103,8 @@ export function classify(
 
   let category = item.group ? findCategory(item.group, categories) : null
   if (!category && keywordType && CATEGORY_BY_TYPE[keywordType]) category = CATEGORY_BY_TYPE[keywordType]
-  if (!category && brand === 'Casio' && (!keywordType || keywordType === 'Reloj')) category = 'Casio'
+  // Casio, Casio Edifice y Casio G-Shock van a la categoría Casio.
+  if (!category && isCasio(brand) && (!keywordType || keywordType === 'Reloj')) category = 'Casio'
   // Relojes: en el local los de dama dicen "Damas" en el nombre y los de
   // caballero en general no dicen nada, así que un reloj sin "Damas" va a
   // Caballeros (si alguno es de dama, se corrige a mano en el panel).
@@ -87,10 +113,10 @@ export function classify(
   }
   if (category && !categories.includes(category)) category = null
 
-  // Casio tiene su categoría, pero sus relojes de mujer también van a "Damas":
-  // si no, quien filtra por Damas no los ve.
-  const extraCategories =
-    category === 'Casio' && (!keywordType || keywordType === 'Reloj') && WOMEN.test(name) && categories.includes('Damas') ? ['Damas'] : []
+  // Casio tiene su categoría, pero sus relojes también van a "Damas" o a
+  // "Caballeros": si no, quien filtra por Damas o Caballeros no los ve.
+  const gender = category === 'Casio' && (!keywordType || keywordType === 'Reloj') ? casioGenderCategory(name) : null
+  const extraCategories = gender && categories.includes(gender) ? [gender] : []
 
   const type = keywordType ?? (category ? (CATEGORY_DEFAULT_TYPE[category] ?? null) : null)
   return { category, extraCategories, brand, type }

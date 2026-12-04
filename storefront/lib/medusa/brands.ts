@@ -1,4 +1,3 @@
-import { landing } from '@/content/landing'
 import { BRAND_LOGOS } from '../brand-logos'
 import { sdk } from './client'
 import { getContent, type BrandLogoAsset, type BrandsContent } from './content'
@@ -10,12 +9,18 @@ import { getContent, type BrandLogoAsset, type BrandsContent } from './content'
 // tres pedidos en vez de uno por marca.
 //
 // Lo decide el panel (Panel → Marcas, backend/src/lib/site-content.ts):
-// si la sección está publicada, qué marcas se ocultan y el logo de cada una.
-// Nunca se muestra una marca sin productos publicados.
+// si la sección está publicada, qué marcas se ocultan, cuáles se destacan y el
+// logo de cada una. Nunca se muestra una marca sin productos publicados.
+//
+// Destacadas (cinta de la portada, primeras en el menú y en /marcas): las
+// elegidas en el panel o, si no se eligió ninguna, las 12 con más
+// productos publicados. Siempre de la que más productos tiene a la que menos.
 
 const REVALIDATE_SECONDS = 300
 const PAGE = 200
 const PHOTOS_PER_BRAND = 3
+/** Destacadas automáticas (igual que en backend/src/admin/routes/marcas). */
+const AUTO_FEATURED = 12
 
 export type { BrandLogoAsset }
 
@@ -28,7 +33,7 @@ export interface BrandSummary {
   images: string[]
   /** Logo (de fábrica o subido en el panel); null: se muestra el nombre. */
   logo: BrandLogoAsset | null
-  /** Está en la lista de la portada ("Algunas de las marcas que trabajamos"). */
+  /** Destacada: en la cinta de la portada ("Algunas de las marcas que trabajamos"). */
   featured: boolean
 }
 
@@ -37,7 +42,7 @@ export interface BrandDirectory {
   enabled: boolean
   /** Las que se muestran, en orden alfabético. */
   all: BrandSummary[]
-  /** Las destacadas que se muestran, en el orden de la portada. */
+  /** Las destacadas que se muestran, de más a menos productos. */
   featured: BrandSummary[]
   /** Productos publicados de las marcas que se muestran. */
   productCount: number
@@ -70,6 +75,7 @@ export async function getBrandSettings(): Promise<BrandsContent> {
   return {
     enabled: true,
     hidden: ['decants'],
+    featured: [],
     logos: Object.fromEntries(
       Object.entries(BRAND_LOGOS).map(([h, [width, height]]) => [h, { url: `/brand/logos/${h}.png`, width, height }]),
     ),
@@ -94,7 +100,6 @@ export async function getBrandDirectory(): Promise<BrandDirectory> {
   }
 
   const hidden = new Set(settings.hidden)
-  const featuredOrder = new Map(landing.brands.list.map((name, i) => [name.toLowerCase(), i]))
   const byHandle = new Map<string, BrandSummary>()
   for (const row of rows) {
     const c = row.collection
@@ -107,7 +112,7 @@ export async function getBrandDirectory(): Promise<BrandDirectory> {
         count: 0,
         images: [],
         logo: settings.logos[c.handle] ?? null,
-        featured: featuredOrder.has(c.title.toLowerCase()),
+        featured: false,
       }
       byHandle.set(c.handle, b)
     }
@@ -117,8 +122,9 @@ export async function getBrandDirectory(): Promise<BrandDirectory> {
   }
 
   const all = [...byHandle.values()].sort((a, b) => a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }))
-  const featured = all
-    .filter((b) => b.featured)
-    .sort((a, b) => featuredOrder.get(a.title.toLowerCase())! - featuredOrder.get(b.title.toLowerCase())!)
+  const byCount = [...all].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }))
+  const chosen = new Set(settings.featured ?? [])
+  const featured = chosen.size > 0 ? byCount.filter((b) => chosen.has(b.handle)) : byCount.slice(0, AUTO_FEATURED)
+  for (const b of featured) b.featured = true
   return { enabled: settings.enabled, all, featured, productCount: all.reduce((n, b) => n + b.count, 0) }
 }

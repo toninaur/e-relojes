@@ -18,22 +18,9 @@ export const landing = {
     // Puntaje y cantidad de reseñas: se cambian en lib/brand.ts (un solo lugar).
     { title: `${brand.reviews.score} en ${brand.reviews.source}`, text: `Con ${brand.reviews.count} reseñas` },
   ],
+  // Las marcas de la cinta son las destacadas de Panel → Marcas.
   brands: {
     title: 'Algunas de las marcas que trabajamos',
-    list: [
-      'Tissot',
-      'Seiko',
-      'Citizen',
-      'Casio',
-      'Emporio Armani',
-      'Tommy Hilfiger',
-      'Michael Kors',
-      'Fossil',
-      'Invicta',
-      'Timex',
-      'Swarovski',
-      'Ray-Ban',
-    ],
   },
   newArrivals: {
     title: 'Nuevos ingresos',
@@ -51,7 +38,7 @@ export const landing = {
     // Descripción por nombre de categoría de Medusa. Las que no estén acá
     // aparecen igual, sin descripción.
     descriptions: {
-      Caballeros: 'Tissot, Seiko, Citizen, Invicta, Tommy Hilfiger y opciones económicas como Curren y Skmei.',
+      Caballeros: 'Tissot, Seiko, Citizen, Casio, Invicta, Tommy Hilfiger y opciones económicas como Curren y Skmei.',
       Damas: 'Tissot, Michael Kors, Fossil, Guess, Casio, Swarovski, carteras y mochilas Fiore.',
       Casio: 'Edifice, G-Shock, Baby-G y los clásicos de Casio.',
       'Perfumes y decants': 'Árabes y de diseñador, en frasco, en decants o en combos.',

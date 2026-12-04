@@ -36,7 +36,7 @@ import path from 'node:path'
 import type { ExecArgs } from '@medusajs/framework/types'
 import { ContainerRegistrationKeys, Modules, ProductStatus } from '@medusajs/framework/utils'
 import { updateProductsWorkflow, uploadFilesWorkflow } from '@medusajs/medusa/core-flows'
-import { CATEGORY_BY_TYPE, classify } from '../lib/aronium-classify'
+import { CATEGORY_BY_TYPE, classify, isCasio } from '../lib/aronium-classify'
 import { parseAroniumContent } from '../lib/aronium-content'
 
 type CatalogPage = {
@@ -215,7 +215,7 @@ export default async function importCatalog({ container, args }: ExecArgs) {
       const wanted = new Set<string>()
       if (type === 'Reloj' && watchCatalogs.length) {
         for (const c of watchCatalogs) wanted.add(c)
-        if (brand === 'Casio') wanted.add('Casio')
+        if (isCasio(brand)) wanted.add('Casio')
       } else if (type && CATEGORY_BY_TYPE[type]) {
         wanted.add(CATEGORY_BY_TYPE[type])
       } else if (auto.category) {

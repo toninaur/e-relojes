@@ -9,13 +9,20 @@ import { processLogo } from '../../lib/logo'
 // - Publicar o despublicar toda la sección.
 // - Mostrar u ocultar cada marca (las que no tienen productos publicados no
 //   aparecen nunca, aunque estén marcadas).
+// - Las destacadas (cinta de la portada y primeras en el menú y en /marcas):
+//   automáticas (las que más productos publicados tienen) o elegidas a mano.
 // - El logo de cada marca: los de fábrica vienen con la tienda; se pueden
 //   reemplazar, quitar (se muestra el nombre) o subir uno nuevo.
 // Se guarda en el módulo site-content (backend/src/lib/site-content.ts, clave
 // "marcas").
 
 type Logo = { url: string; width: number; height: number }
-type Brands = { enabled: boolean; hidden: string[]; logos: Record<string, Logo | null> }
+type Brands = { enabled: boolean; hidden: string[]; featured: string[]; logos: Record<string, Logo | null> }
+
+// Iguales que en la tienda (storefront/lib/medusa/brands.ts) y el backend
+// (MAX_FEATURED_BRANDS en lib/site-content.ts).
+const AUTO_FEATURED = 12
+const MAX_FEATURED = 16
 type Collection = { id: string; title: string; handle: string }
 
 async function publishedCounts(): Promise<Map<string, number>> {
@@ -49,7 +56,7 @@ const MarcasPage = () => {
         publishedCounts(),
         api<{ storefront_url: string | null; builtin_logos: Record<string, Logo> }>('/admin/marcas-info'),
       ])
-      setData(content.data)
+      setData({ ...content.data, featured: content.data.featured ?? [] })
       setBuiltin(info.builtin_logos)
       setCollections([...collections].sort((a, b) => a.title.localeCompare(b.title, 'es', { sensitivity: 'base' })))
       setCounts(countMap)
@@ -113,6 +120,17 @@ const MarcasPage = () => {
     () => collections.filter((c) => (counts.get(c.id) ?? 0) > 0 && !data?.hidden.includes(c.handle)).length,
     [collections, counts, data],
   )
+  // Las que la tienda destaca sola si no se eligen a mano: las que más
+  // productos publicados tienen (sin contar las ocultas).
+  const autoFeatured = useMemo(
+    () =>
+      collections
+        .filter((c) => (counts.get(c.id) ?? 0) > 0 && !data?.hidden.includes(c.handle))
+        .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.title.localeCompare(b.title, 'es'))
+        .slice(0, AUTO_FEATURED),
+    [collections, counts, data],
+  )
+  const manual = (data?.featured.length ?? 0) > 0
   const missingLogos = useMemo(
     () => collections.filter((c) => (counts.get(c.id) ?? 0) > 0 && !data?.logos[c.handle]).map((c) => c.title),
     [collections, counts, data],
@@ -153,6 +171,26 @@ const MarcasPage = () => {
         <Switch checked={data.enabled} onCheckedChange={(enabled) => update((d) => ({ ...d, enabled }))} />
       </Container>
 
+      <Container className="flex items-center justify-between gap-x-6 px-6 py-4">
+        <div>
+          <Text weight="plus">Elegir a mano las marcas destacadas</Text>
+          <Text size="small" className="text-ui-fg-subtle">
+            Las destacadas van en la cinta de la portada ("Algunas de las marcas que trabajamos") y primero en el menú y
+            en la página de marcas, de la que más productos tiene a la que menos.{' '}
+            {manual
+              ? `Elegidas a mano: ${data.featured.length} de ${MAX_FEATURED}. Marcalas en la columna "Destacada". Si no queda ninguna marcada, vuelven a ser automáticas.`
+              : `Automáticas: las ${AUTO_FEATURED} con más productos publicados (ahora: ${autoFeatured.map((c) => c.title).join(', ') || 'ninguna'}). Se actualizan solas cuando se cargan productos.`}
+          </Text>
+        </div>
+        <Switch
+          checked={manual}
+          onCheckedChange={(on) =>
+            // Al pasar a mano se parte de las automáticas de ahora.
+            update((d) => ({ ...d, featured: on ? autoFeatured.map((c) => c.handle) : [] }))
+          }
+        />
+      </Container>
+
       <Container className="divide-y p-0">
         <div className="px-6 py-4">
           <Heading level="h2">Marcas y logos</Heading>
@@ -170,6 +208,7 @@ const MarcasPage = () => {
               <Table.HeaderCell>Marca</Table.HeaderCell>
               <Table.HeaderCell>Productos publicados</Table.HeaderCell>
               <Table.HeaderCell>En la tienda</Table.HeaderCell>
+              <Table.HeaderCell>Destacada</Table.HeaderCell>
               <Table.HeaderCell className="text-right">Logo</Table.HeaderCell>
             </Table.Row>
           </Table.Header>
@@ -181,6 +220,7 @@ const MarcasPage = () => {
               const shown = !data.hidden.includes(c.handle)
               const isBuiltin = !!logo && logo.url === builtin[c.handle]?.url
               const canRestore = !!builtin[c.handle] && !isBuiltin
+              const featured = manual ? data.featured.includes(c.handle) : autoFeatured.some((a) => a.id === c.id)
               return (
                 <Table.Row key={c.id} className={count === 0 ? 'opacity-60' : undefined}>
                   <Table.Cell>
@@ -215,6 +255,24 @@ const MarcasPage = () => {
                         }))
                       }
                     />
+                  </Table.Cell>
+                  <Table.Cell>
+                    {manual ? (
+                      <Switch
+                        checked={featured}
+                        disabled={!featured && data.featured.length >= MAX_FEATURED}
+                        onCheckedChange={(on) =>
+                          update((d) => ({
+                            ...d,
+                            featured: on ? [...d.featured, c.handle] : d.featured.filter((h) => h !== c.handle),
+                          }))
+                        }
+                      />
+                    ) : featured ? (
+                      <Badge size="2xsmall" color="green">
+                        Automática
+                      </Badge>
+                    ) : null}
                   </Table.Cell>
                   <Table.Cell>
                     <div className="flex items-center justify-end gap-x-2">

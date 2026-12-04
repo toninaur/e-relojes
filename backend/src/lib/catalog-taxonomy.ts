@@ -59,6 +59,9 @@ export const BRANDS = [
   'Seiko',
   'Citizen',
   'Casio',
+  // Líneas de Casio que el local muestra como marcas aparte (4/12/2026).
+  'Casio Edifice',
+  'Casio G-Shock',
   'Invicta',
   'Emporio Armani',
   'Armani Exchange',
@@ -204,13 +207,17 @@ export const GROUP_ALIASES: Record<string, string> = {
 }
 
 /**
- * Nombres de línea que no son la marca: "G-Shock GA-2100" es Casio. Se buscan
+ * Nombres de línea que no son la marca: "G-Shock GA-2100" es Casio G-Shock y
+ * "Edifice EFR-526" es Casio Edifice (marcas aparte en la tienda). Se buscan
  * al principio del nombre, como las marcas.
  */
 export const BRAND_ALIASES: Record<string, string> = {
-  'g-shock': 'Casio',
-  'g shock': 'Casio',
-  edifice: 'Casio',
+  'g-shock': 'Casio G-Shock',
+  'g shock': 'Casio G-Shock',
+  edifice: 'Casio Edifice',
+  // Así está escrito en algunos productos del Aronium del local.
+  edifce: 'Casio Edifice',
+  'casio edifce': 'Casio Edifice',
   'baby-g': 'Casio',
   'baby g': 'Casio',
   'ray ban': 'Ray-Ban',
@@ -281,6 +288,8 @@ export const BRAND_DEFAULT_TYPE: Record<string, string> = {
   Seiko: 'Reloj',
   Citizen: 'Reloj',
   Casio: 'Reloj',
+  'Casio Edifice': 'Reloj',
+  'Casio G-Shock': 'Reloj',
   Invicta: 'Reloj',
   Timex: 'Reloj',
   'Q&Q': 'Reloj',

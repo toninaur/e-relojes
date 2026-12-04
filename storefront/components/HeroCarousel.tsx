@@ -10,6 +10,8 @@ import StoreImage from '@/components/StoreImage'
 // Portada con banner rotativo. Las diapositivas se cargan en el panel
 // (Banner); cada una tiene título, texto, foto del producto y un botón.
 // Todas ocupan la misma celda de la grilla, así la altura no salta al rotar.
+// Junto al botón de cada diapositiva van siempre "Ver marcas" (si la sección
+// Marcas está publicada) y "Escribinos por WhatsApp".
 //
 // Rotación: la línea de progreso de abajo es una animación CSS de
 // INTERVAL_MS; cuando termina, pasa a la siguiente. Así la línea y el cambio
@@ -35,7 +37,7 @@ export interface HeroSlide {
 // Cada diapositiva queda 8 s y el cambio es un fundido de 1,4 s.
 const INTERVAL_MS = 8000
 
-export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
+export default function HeroCarousel({ slides, brandsButton = false }: { slides: HeroSlide[]; brandsButton?: boolean }) {
   const [index, setIndex] = useState(0)
   const [userPaused, setUserPaused] = useState(false)
   const [keyboardFocus, setKeyboardFocus] = useState(false)
@@ -106,6 +108,11 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 )}
                 <div className="flex flex-wrap gap-3">
                   {slide.button_label && slide.button_url && <SlideButton label={slide.button_label} url={slide.button_url} />}
+                  {brandsButton && slide.button_url !== '/marcas' && (
+                    <Link href="/marcas" className="btn btn-outline-light">
+                      Ver marcas
+                    </Link>
+                  )}
                   <a href={whatsappUrl()} className="btn btn-outline-light" target="_blank" rel="noopener">
                     <WhatsAppIcon />
                     Escribinos por WhatsApp

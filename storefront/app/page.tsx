@@ -71,7 +71,7 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(storeJsonLd()) }} />
 
       {/* Portada: banner rotativo (panel → Banner) */}
-      <HeroCarousel slides={slides} />
+      <HeroCarousel slides={slides} brandsButton={brandDirectory.enabled && brandDirectory.all.length > 0} />
 
       {/* Datos */}
       <div className="bg-white border-b border-line">
@@ -88,8 +88,8 @@ export default async function HomePage() {
         </ul>
       </div>
 
-      {/* Marcas: las de la lista de la portada que tienen productos publicados
-          y no están ocultas en Panel → Marcas, con su logo. */}
+      {/* Marcas: las destacadas de Panel → Marcas (elegidas a mano o las que
+          más productos tienen), con su logo. */}
       {brandDirectory.featured.length > 0 && (
         <div className="py-10 border-b border-line">
           <div className="wrap">

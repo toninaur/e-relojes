@@ -27,6 +27,13 @@ describe('site-content: marcas', () => {
     expect(read.logos.seiko).toEqual(BUILTIN_BRAND_LOGOS.seiko)
   })
 
+  it('destacadas: vacías = automáticas (también lo guardado antes de que existieran), sin repetir y con tope', () => {
+    expect(defaults.featured).toEqual([])
+    expect(schema.parse({ enabled: true, hidden: [], logos: {} }).featured).toEqual([])
+    expect(onWrite(schema.parse({ ...defaults, featured: ['casio', 'casio', 'seiko'] })).featured).toEqual(['casio', 'seiko'])
+    expect(schema.safeParse({ ...defaults, featured: Array.from({ length: 17 }, (_, i) => `m${i}`) }).success).toBe(false)
+  })
+
   it('rechaza un logo sin tamaño', () => {
     expect(schema.safeParse({ enabled: true, hidden: [], logos: { x: { url: '/a.png' } } }).success).toBe(false)
   })

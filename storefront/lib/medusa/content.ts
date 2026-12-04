@@ -33,6 +33,8 @@ export interface BrandLogoAsset {
 export interface BrandsContent {
   enabled: boolean
   hidden: string[]
+  /** Destacadas elegidas a mano (handles); vacío: automáticas. */
+  featured?: string[]
   logos: Record<string, BrandLogoAsset | null>
 }
 

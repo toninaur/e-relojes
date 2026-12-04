@@ -1,4 +1,4 @@
-import { classify } from '../aronium-classify'
+import { casioLine, classify } from '../aronium-classify'
 import { BRANDS, CATEGORIES } from '../catalog-taxonomy'
 
 // Casos reales del Aronium del local (base del 18/11/2026).
@@ -32,10 +32,32 @@ describe('clasificación de productos nuevos de Aronium', () => {
     expect(run('GA-2100-1ADR', 'Casio G-Shock').category).toBe('Casio')
   })
 
-  it('un Casio de mujer va a Casio y también a Damas; uno de hombre, solo a Casio', () => {
+  it('Casio Edifice y Casio G-Shock son marcas aparte, en la categoría Casio', () => {
+    expect(run('Casio Edifice EFR-526D-1AVUDF Plateado Dial Negro', 'Casio Edifice')).toMatchObject({ brand: 'Casio Edifice', category: 'Casio' })
+    expect(run('Casio Edifce Tachymeter', 'Casio Edifice')).toMatchObject({ brand: 'Casio Edifice', category: 'Casio', type: 'Reloj' })
+    expect(run('Edifice EFR-526D-1AVUDF', 'Casio Edifice').brand).toBe('Casio Edifice')
+    expect(run('Casio G-Shock GA-2100-1A1DR', 'Casio G-Shock')).toMatchObject({ brand: 'Casio G-Shock', category: 'Casio' })
+    expect(run('Casio G-Shock Verde DW-5610SU-3DR', 'Casio').brand).toBe('Casio G-Shock')
+    expect(run('GA-2100-1ADR', 'Casio G-Shock').brand).toBe('Casio G-Shock')
+    // Baby-G y los DW-291H siguen siendo Casio.
+    expect(run('Casio Baby-G BGD-10-4ADR Rosado', 'Casio').brand).toBe('Casio')
+    expect(run('Casio Deportivo DW-291H-1AVDF', 'Casio').brand).toBe('Casio')
+  })
+
+  it('línea de Casio de un producto ya cargado: por el nombre o por el grupo', () => {
+    expect(casioLine('Casio Edifce Tachymeter', null)).toBe('Casio Edifice')
+    expect(casioLine('Casio G-Shock Pantalla Negra', 'Casio')).toBe('Casio G-Shock')
+    expect(casioLine('Casio Pantalla Negra', 'Casio G-Shock')).toBe('Casio G-Shock')
+    expect(casioLine('Casio Baby-G BGD-10-1ADR Negro', 'Casio')).toBeNull()
+    expect(casioLine('Casio DW-291H-9AVCF Deportivo', 'Casio')).toBeNull()
+  })
+
+  it('un reloj Casio va a Casio y también a Damas o a Caballeros', () => {
     expect(run('Casio Damas Vintage LA670WGA-9DF', 'Casio')).toMatchObject({ category: 'Casio', extraCategories: ['Damas'] })
     expect(run('Casio LTP-V007D-7E Mujer', null)).toMatchObject({ category: 'Casio', extraCategories: ['Damas'] })
-    expect(run('Casio MTP-V001SG-9BUDF', 'Casio').extraCategories).toEqual([])
+    expect(run('Baby-G BA-110XRG-7ADR', 'Casio G-Shock')).toMatchObject({ category: 'Casio', extraCategories: ['Damas'] })
+    expect(run('Casio MTP-V001SG-9BUDF', 'Casio')).toMatchObject({ category: 'Casio', extraCategories: ['Caballeros'] })
+    expect(run('Edifice EFR-526D-1AVUDF', 'Casio Edifice').extraCategories).toEqual(['Caballeros'])
     // Otras marcas: Damas es la categoría principal, sin extra.
     expect(run('Curren Damas 9024 Gold', 'Curren')).toMatchObject({ category: 'Damas', extraCategories: [] })
   })
