@@ -198,7 +198,7 @@ export default async function HomePage() {
                         <strong className="text-[1.1rem]">{combo.price > 0 ? formatMoney(combo.price, combo.currency) : 'Consultar precio'}</strong>
                         <br />
                         <Link href={`/producto/${combo.slug}`} className="text-[0.88rem] font-semibold text-accent no-underline hover:underline">
-                          Ver combo
+                          Ver perfume
                         </Link>
                       </div>
                     </div>

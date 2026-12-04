@@ -70,7 +70,7 @@ export const landing = {
       { title: 'Joyas Swarovski', text: 'Collares, aros y broches con cristales Swarovski.', image: '/images/swarovski-signum.jpg', alt: 'Collar Swarovski con colgante de cisne', category: 'joyas-y-pulseras' },
       { title: 'Lentes de sol', text: 'Ray-Ban, Lacoste, Calvin Klein y más.', image: '/images/rayban-clubmaster.jpg', alt: 'Lentes de sol Ray-Ban Clubmaster', category: 'lentes-de-sol' },
       { title: 'Bolsos y billeteras', text: 'Mochilas y carteras Fiore, billeteras, cintos y necessaires.', image: '/images/fiore-mochila.jpg', alt: 'Mochila Fiore negra con cadena', category: 'bolsos-y-billeteras' },
-      { title: 'Ropa de marca', text: 'Remeras, corbatas y más de Tommy Hilfiger, Nautica y Calvin Klein.', icon: 'shirt' as const, category: 'ropa' },
+      { title: 'Ropa de marca', text: 'Remeras, corbatas y más de Tommy Hilfiger, Nautica y Calvin Klein.', image: '/images/tommy-remera.jpg', alt: 'Remera Tommy Hilfiger gris con el logo de la bandera', category: 'ropa' },
     ],
   },
   howToBuy: {
