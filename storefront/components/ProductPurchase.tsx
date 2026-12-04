@@ -9,7 +9,7 @@ import StockBadge, { stockOf } from './StockBadge'
 import { t } from '@/lib/texts'
 import Price from './Price'
 import { WhatsAppIcon } from './icons'
-import { trackAddToCart, trackViewItem } from '@/lib/analytics'
+import { trackAddToCart, trackViewItem, whatsappTracking } from '@/lib/analytics'
 
 // Precio, selección de variante (color y/o opción), cantidad, agregar al
 // carrito y consulta por WhatsApp. El precio se actualiza según la variante.
@@ -165,7 +165,16 @@ export default function ProductPurchase({ product }: { product: UiProduct }) {
         </p>
       )}
 
-      <a href={whatsappUrl(waMessage)} target="_blank" rel="noopener" className="btn btn-outline w-full">
+      <a
+        href={whatsappUrl(waMessage)}
+        target="_blank"
+        rel="noopener"
+        className="btn btn-outline w-full"
+        {...whatsappTracking('ficha', {
+          ...tracked(selected?.price ?? product.price, 1, selected && variants.length > 1 ? selected.title : null),
+          currency: product.currency,
+        })}
+      >
         <WhatsAppIcon />
         Consultar por WhatsApp
       </a>

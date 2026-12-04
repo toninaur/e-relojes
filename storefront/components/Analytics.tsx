@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
+import { trackWhatsApp, type TrackedItem } from '@/lib/analytics'
 
 // Google Analytics 4 y Pixel de Meta. Cada uno se carga solo si su id está en
 // las variables del servicio storefront en Railway:
@@ -13,13 +14,48 @@ import { usePathname } from 'next/navigation'
 // GA4 cuenta solo los cambios de página de la tienda (medición mejorada,
 // historial del navegador). El Pixel no: se le avisa en cada cambio de ruta.
 // Los eventos de compra están en lib/analytics.ts.
+//
+// Clics a WhatsApp: un solo detector para todos los links wa.me de la tienda
+// (lib/analytics.ts, trackWhatsApp). El origen sale de `data-wa-source` o, si
+// el link no lo tiene, de dónde está (encabezado, pie o la sección).
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim()
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim()
 
+function whatsappSource(link: HTMLAnchorElement): string {
+  if (link.dataset.waSource) return link.dataset.waSource
+  if (link.closest('header')) return 'encabezado'
+  if (link.closest('footer')) return 'pie'
+  const section = link.closest<HTMLElement>('section[id], [data-wa-section]')
+  return section?.dataset.waSection ?? section?.id ?? 'pagina'
+}
+
+function onWhatsAppClick(event: MouseEvent) {
+  // Clic normal o con la rueda (abre en otra pestaña).
+  if (event.type === 'auxclick' && event.button !== 1) return
+  const link = (event.target as Element | null)?.closest?.('a[href^="https://wa.me/"]')
+  if (!(link instanceof HTMLAnchorElement)) return
+  let item: (TrackedItem & { currency?: string }) | undefined
+  try {
+    item = link.dataset.waItem ? JSON.parse(link.dataset.waItem) : undefined
+  } catch {
+    item = undefined
+  }
+  trackWhatsApp(whatsappSource(link), item)
+}
+
 export default function Analytics() {
   const pathname = usePathname()
   const first = useRef(true)
+
+  useEffect(() => {
+    document.addEventListener('click', onWhatsAppClick, true)
+    document.addEventListener('auxclick', onWhatsAppClick, true)
+    return () => {
+      document.removeEventListener('click', onWhatsAppClick, true)
+      document.removeEventListener('auxclick', onWhatsAppClick, true)
+    }
+  }, [])
 
   useEffect(() => {
     // La primera página ya la cuenta el init del Pixel.

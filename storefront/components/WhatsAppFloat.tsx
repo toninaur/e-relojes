@@ -13,6 +13,7 @@ export default function WhatsAppFloat() {
   return (
     <a
       href={whatsappUrl()}
+      data-wa-source="boton-flotante"
       target="_blank"
       rel="noopener"
       aria-label="Escribir por WhatsApp"

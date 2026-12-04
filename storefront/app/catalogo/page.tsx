@@ -23,10 +23,37 @@ import { ProductGrid } from '@/components/ProductCard'
 import FilterPanel, { type FilterSection } from '@/components/catalog/FilterPanel'
 import FiltersDrawer from '@/components/catalog/FiltersDrawer'
 import SortSelect from '@/components/catalog/SortSelect'
+import { brandTexts, categoryTexts, type SeoText } from '@/content/seo-texts'
 
 const PAGE_SIZE = 24
 
 type SearchParams = Promise<RawSearchParams>
+
+/**
+ * Búsquedas, filtros combinados, orden y páginas siguientes no van a Google
+ * (serían casi copias). Sí el catálogo, cada categoría y cada marca solas.
+ */
+function hasOtherFilters(state: CatalogState): boolean {
+  return Boolean(
+    state.q ||
+      state.oferta ||
+      state.min !== null ||
+      state.max !== null ||
+      state.pagina > 1 ||
+      LIST_PARAMS.some((p) => p !== 'categoria' && p !== 'marca' && state[p].length > 0) ||
+      state.categoria.length > 1 ||
+      state.marca.length > 1 ||
+      (state.categoria.length > 0 && state.marca.length > 0),
+  )
+}
+
+/** Texto propio de la página de una marca o categoría sola (content/seo-texts.ts). */
+function landingText(state: CatalogState): SeoText | null {
+  if (hasOtherFilters(state)) return null
+  if (state.marca.length === 1) return brandTexts[state.marca[0]] ?? null
+  if (state.categoria.length === 1) return categoryTexts[state.categoria[0]] ?? null
+  return null
+}
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const state = parseCatalogState(await searchParams)
@@ -34,18 +61,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const category = state.categoria.length === 1 ? categories.find((c) => c.handle === state.categoria[0]) : null
   const brandItem = state.marca.length === 1 ? brands.find((b) => b.handle === state.marca[0]) : null
 
-  // A Google van el catálogo, cada categoría y cada marca. Búsquedas, filtros
-  // combinados, orden y páginas siguientes no se indexan (serían casi copias).
-  const otherFilters =
-    state.q ||
-    state.oferta ||
-    state.min !== null ||
-    state.max !== null ||
-    state.pagina > 1 ||
-    LIST_PARAMS.some((p) => p !== 'categoria' && p !== 'marca' && state[p].length > 0) ||
-    state.categoria.length > 1 ||
-    state.marca.length > 1 ||
-    (category && brandItem)
+  // A Google van el catálogo, cada categoría y cada marca (hasOtherFilters).
+  const otherFilters = hasOtherFilters(state)
   const landing = brandItem ?? category
   // Títulos como los busca la gente en Google: "Casio en Paraguay",
   // "Perfumes y decants en Asunción". "Relojes y productos" no servía para las
@@ -107,6 +124,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   })
   const products = await listProductsByIds(result.ids)
   const pages = Math.max(1, Math.ceil(result.count / PAGE_SIZE))
+  const seoText = landingText(state)
 
   const sections: FilterSection[] = SECTIONS.map(({ param, field, title }) => {
     const values: FacetValue[] = [...result.facets[field]]
@@ -281,6 +299,25 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           </div>
         </div>
       </section>
+
+      {/* Texto propio de la marca o categoría, para Google y para quien llega
+          por una búsqueda. Debajo de los productos, para no correrlos. */}
+      {seoText && (
+        <section className="pb-14 sm:pb-20" aria-labelledby="sobre">
+          <div className="wrap">
+            <div className="max-w-[68ch] border-t border-line pt-10">
+              <h2 id="sobre" className="text-[clamp(1.4rem,2.6vw,1.8rem)] mb-4">
+                {seoText.title}
+              </h2>
+              {seoText.paragraphs.map((p) => (
+                <p key={p} className="text-muted text-[1.02rem] leading-relaxed mb-3 last:mb-0">
+                  {p}
+                </p>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   )
 }

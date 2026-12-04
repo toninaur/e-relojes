@@ -25,7 +25,33 @@ type Stats = {
     channels: { name: string; sessions: number }[]
     devices: { name: string; users: number }[]
     products: Product[]
+    whatsapp?: {
+      clicks: number
+      users: number
+      pages: { path: string; title: string; clicks: number }[]
+      sources: { name: string; clicks: number }[] | null
+    }
   }
+}
+
+// Orígenes de los clics a WhatsApp (data-wa-source en la tienda).
+const WA_SOURCES: Record<string, string> = {
+  'boton-flotante': 'Botón flotante',
+  ficha: 'Ficha del producto',
+  tarjeta: 'Tarjeta en el catálogo',
+  'portada-banner': 'Banner de la portada',
+  'carrito-comprobante': 'Después de comprar (comprobante)',
+  'marcas-no-encontrada': 'Marcas: "no encontré la mía"',
+  'pagina-error': 'Página con error',
+  encabezado: 'Encabezado',
+  pie: 'Pie de página',
+  pagina: 'Otra parte de la página',
+}
+
+const pageLabel = (path: string, title: string) => {
+  if (path === '/') return 'Portada'
+  const name = title.split(/\s+[|·–-]\s+/)[0]?.trim()
+  return name && name !== '(not set)' ? `${name} (${path})` : path
 }
 
 const CHANNELS: Record<string, string> = {
@@ -192,6 +218,35 @@ const EstadisticasPage = () => {
               <Bars rows={a.devices.map((d) => ({ label: DEVICES[d.name] ?? d.name, value: d.users }))} />
             </Container>
           </div>
+          {a.whatsapp && (
+            <Container className="px-6 py-4">
+              <Heading level="h2">Consultas por WhatsApp</Heading>
+              <Text size="small" className="text-ui-fg-subtle">
+                Clics en los botones de WhatsApp de la tienda. Muchas ventas empiezan ahí, aunque no pasen por el carrito.
+              </Text>
+              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <Kpi label="Clics a WhatsApp" value={num(a.whatsapp.clicks)} />
+                <Kpi label="Personas que escribieron" value={num(a.whatsapp.users)} />
+                <Kpi label="Visitas que consultan" value={pct(a.whatsapp.users, a.users)} hint="personas / visitantes" />
+              </div>
+              <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                <div>
+                  <Text size="small" weight="plus" className="mb-2">Desde qué botón</Text>
+                  {a.whatsapp.sources ? (
+                    <Bars rows={a.whatsapp.sources.map((s) => ({ label: WA_SOURCES[s.name] ?? s.name, value: s.clicks }))} />
+                  ) : (
+                    <Text size="small" className="text-ui-fg-muted">
+                      Falta registrar en Analytics → Administrar → Definiciones personalizadas la dimensión de evento "wa_source".
+                    </Text>
+                  )}
+                </div>
+                <div>
+                  <Text size="small" weight="plus" className="mb-2">Desde qué página</Text>
+                  <Bars rows={a.whatsapp.pages.map((p) => ({ label: pageLabel(p.path, p.title), value: p.clicks }))} />
+                </div>
+              </div>
+            </Container>
+          )}
           <Container className="p-0">
             <div className="px-6 py-4">
               <Heading level="h2">Productos</Heading>

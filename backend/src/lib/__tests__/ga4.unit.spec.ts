@@ -46,4 +46,17 @@ describe('Google Analytics (Panel → Estadísticas)', () => {
     expect(JSON.parse(Buffer.from(p, 'base64url').toString()).scope).toBe('https://www.googleapis.com/auth/analytics.readonly')
     expect(calls[1].url).toContain('properties/123:runReport')
   })
+
+  it('filtra por evento (clics a WhatsApp)', async () => {
+    let report: any
+    jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('oauth2')) return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }))
+      report = JSON.parse(String(init?.body))
+      return new Response(JSON.stringify({ rows: [] }))
+    })
+    await runReport({ propertyId: '123', account }, { metrics: ['eventCount'], startDate: '30daysAgo', eventName: 'whatsapp_click' })
+    expect(report.dimensionFilter).toEqual({
+      filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: 'whatsapp_click' } },
+    })
+  })
 })

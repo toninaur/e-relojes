@@ -68,6 +68,8 @@ export type ReportRequest = {
   endDate?: string
   limit?: number
   orderByMetric?: string
+  /** Solo las filas de este evento (p. ej. whatsapp_click). */
+  eventName?: string
 }
 
 export type ReportRow = { dims: string[]; values: number[] }
@@ -82,6 +84,9 @@ export async function runReport(config: Ga4Config, req: ReportRequest): Promise<
       dimensions: (req.dimensions ?? []).map((name) => ({ name })),
       metrics: req.metrics.map((name) => ({ name })),
       ...(req.limit ? { limit: req.limit } : {}),
+      ...(req.eventName
+        ? { dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: req.eventName } } } }
+        : {}),
       ...(req.orderByMetric ? { orderBys: [{ metric: { metricName: req.orderByMetric }, desc: true }] } : {}),
     }),
   })

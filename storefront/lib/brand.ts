@@ -55,6 +55,9 @@ export const brand = {
     count: 92,
     source: 'Google',
     url: 'https://www.google.com/maps/place/e-relojes+Paraguay/@-25.3029362,-57.5994267,18.08z/data=!4m6!3m5!1s0x945da888291a5e8d:0x49cdb17e548288ac!8m2!3d-25.3031824!4d-57.5984128!16s%2Fg%2F11gfj4_mtz',
+    // Link directo para escribir una reseña: perfil de empresa de Google →
+    // "Pedir reseñas" (g.page/r/…/review). Vacío: /resena lleva a la ficha.
+    writeUrl: 'https://g.page/r/CayIglR-sc1JEBM/review' as string,
   },
 }
 

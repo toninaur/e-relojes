@@ -67,7 +67,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 
   const start = `${days}daysAgo`
   try {
-    const [totals, daily, channels, devices, items] = await Promise.all([
+    const wa = 'whatsapp_click'
+    const [totals, daily, channels, devices, items, waTotal, waPages, waSources] = await Promise.all([
       runReport(config, { metrics: ['activeUsers', 'sessions', 'screenPageViews', 'averageSessionDuration'], startDate: start }),
       runReport(config, { dimensions: ['date'], metrics: ['activeUsers', 'sessions'], startDate: start }),
       runReport(config, { dimensions: ['sessionDefaultChannelGroup'], metrics: ['sessions'], startDate: start, orderByMetric: 'sessions', limit: 10 }),
@@ -79,6 +80,26 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
         orderByMetric: 'itemsViewed',
         limit: 50,
       }),
+      // Clics a WhatsApp (storefront lib/analytics.ts, trackWhatsApp).
+      runReport(config, { metrics: ['eventCount', 'totalUsers'], startDate: start, eventName: wa }),
+      runReport(config, {
+        dimensions: ['pagePath', 'pageTitle'],
+        metrics: ['eventCount'],
+        startDate: start,
+        eventName: wa,
+        orderByMetric: 'eventCount',
+        limit: 15,
+      }),
+      // El origen (botón flotante, ficha, tarjeta…) necesita la dimensión
+      // personalizada "wa_source" registrada en Analytics; sin ella Google da
+      // error y se muestra el resto igual.
+      runReport(config, {
+        dimensions: ['customEvent:wa_source'],
+        metrics: ['eventCount'],
+        startDate: start,
+        eventName: wa,
+        orderByMetric: 'eventCount',
+      }).catch(() => null),
     ])
     const t = totals[0]?.values ?? [0, 0, 0, 0]
     // Productos: los más vistos y los vendidos, juntos.
@@ -104,6 +125,14 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
         channels: channels.map((r) => ({ name: r.dims[0], sessions: r.values[0] })),
         devices: devices.map((r) => ({ name: r.dims[0], users: r.values[0] })),
         products: [...products.values()].sort((a, b) => b.views - a.views || b.units - a.units).slice(0, 50),
+        whatsapp: {
+          clicks: waTotal[0]?.values[0] ?? 0,
+          users: waTotal[0]?.values[1] ?? 0,
+          pages: waPages.map((r) => ({ path: r.dims[0], title: r.dims[1], clicks: r.values[0] })),
+          sources: waSources
+            ? waSources.filter((r) => r.dims[0] && r.dims[0] !== '(not set)').map((r) => ({ name: r.dims[0], clicks: r.values[0] }))
+            : null,
+        },
       },
     }
     cache.set(key, { at: Date.now(), body })

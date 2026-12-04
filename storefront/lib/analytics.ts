@@ -72,3 +72,39 @@ export const trackBeginCheckout = (items: TrackedItem[], currency: string) =>
 
 export const trackPurchase = (orderId: string, items: TrackedItem[], value: number, currency: string, shipping = 0) =>
   send('purchase', 'Purchase', items, currency, { transaction_id: orderId, value, shipping })
+
+/**
+ * Clic en un link de WhatsApp: en este negocio muchas ventas empiezan ahí.
+ * GA4: evento `whatsapp_click` (marcarlo como evento clave en Analytics →
+ * Administrar → Eventos) con el parámetro `wa_source` (registrarlo como
+ * dimensión personalizada de evento "wa_source" para verlo por origen en
+ * Panel → Estadísticas); Meta: evento estándar `Contact`. `source` dice de
+ * dónde vino (ficha, tarjeta, encabezado, botón flotante…); con `item`, de qué
+ * producto. Lo dispara components/Analytics.tsx para todos los links wa.me.
+ */
+export function trackWhatsApp(source: string, item?: TrackedItem & { currency?: string }) {
+  try {
+    const currency = item?.currency?.toUpperCase()
+    gtag()?.('event', 'whatsapp_click', {
+      wa_source: source,
+      ...(item && currency ? { currency, value: item.price, items: gaItems([item]) } : {}),
+    })
+    fbq()?.(
+      'track',
+      'Contact',
+      item && currency
+        ? { content_ids: [item.id], content_type: 'product', content_name: item.name, currency, value: item.price }
+        : {},
+    )
+  } catch (err) {
+    console.error('[analytics]', err)
+  }
+}
+
+/**
+ * Atributos para un link de WhatsApp de un producto, así el clic se mide con
+ * el producto: `<a href={whatsappUrl(…)} {...whatsappTracking('ficha', item)}>`.
+ */
+export function whatsappTracking(source: string, item?: TrackedItem & { currency?: string }) {
+  return { 'data-wa-source': source, ...(item ? { 'data-wa-item': JSON.stringify(item) } : {}) }
+}

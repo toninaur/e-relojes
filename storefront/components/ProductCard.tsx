@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { UiProduct } from '@/lib/medusa/products'
 import { brand, whatsappUrl } from '@/lib/brand'
+import { whatsappTracking } from '@/lib/analytics'
 import AddToCartButton from './AddToCartButton'
 import Price from './Price'
 import StockBadge, { stockOf } from './StockBadge'
@@ -70,6 +71,14 @@ export default function ProductCard({ product }: { product: UiProduct }) {
             target="_blank"
             rel="noopener"
             aria-label={`Consultar por WhatsApp: ${name}`}
+            {...whatsappTracking('tarjeta', {
+              id: product.id,
+              name,
+              brand: product.brand,
+              category: product.categories[0]?.name,
+              price: product.price,
+              currency: product.currency,
+            })}
             title="Consultar por WhatsApp"
             className="shrink-0 grid place-items-center w-[2.6rem] sm:w-12 rounded-full border-[1.5px] border-whatsapp text-[#128c4b] hover:bg-whatsapp hover:text-white transition-colors"
           >

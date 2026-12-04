@@ -861,7 +861,7 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <a href={whatsappUrl(message)} target="_blank" rel="noopener" className="btn btn-dark">
+        <a href={whatsappUrl(message)} data-wa-source="carrito-comprobante" target="_blank" rel="noopener" className="btn btn-dark">
           <WhatsAppIcon />
           {transfer ? t.sendComprobante : t.coordinateWhatsapp}
         </a>

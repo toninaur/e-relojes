@@ -25,7 +25,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <Link href="/" className="btn btn-outline">
           Ir al inicio
         </Link>
-        <a href={whatsappUrl('Hola! Quise ver algo en la web y no cargó.')} className="btn btn-outline" target="_blank" rel="noopener noreferrer">
+        <a href={whatsappUrl('Hola! Quise ver algo en la web y no cargó.')} data-wa-source="pagina-error" className="btn btn-outline" target="_blank" rel="noopener noreferrer">
           WhatsApp
         </a>
       </div>

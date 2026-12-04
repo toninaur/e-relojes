@@ -113,7 +113,7 @@ export default function HeroCarousel({ slides, brandsButton = false }: { slides:
                       Ver marcas
                     </Link>
                   )}
-                  <a href={whatsappUrl()} className="btn btn-outline-light" target="_blank" rel="noopener">
+                  <a href={whatsappUrl()} data-wa-source="portada-banner" className="btn btn-outline-light" target="_blank" rel="noopener">
                     <WhatsAppIcon />
                     Escribinos por WhatsApp
                   </a>

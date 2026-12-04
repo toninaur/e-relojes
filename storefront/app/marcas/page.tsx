@@ -148,6 +148,7 @@ export default async function BrandsPage() {
           </div>
           <a
             href={whatsappUrl(`${brand.whatsapp.greeting} Estoy buscando una marca que no vi en la web:`)}
+            data-wa-source="marcas-no-encontrada"
             target="_blank"
             rel="noopener"
             className="btn btn-light"
