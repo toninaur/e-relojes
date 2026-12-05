@@ -17,7 +17,7 @@ export default function ProductCard({ product }: { product: UiProduct }) {
 
   return (
     // tilt-card: se levanta y se inclina hacia el mouse (globals.css + MotionEffects).
-    <article className="group tilt-card bg-white border border-line rounded-[var(--radius-card)] overflow-hidden flex flex-col">
+    <article className="@container/card group tilt-card bg-white border border-line rounded-[var(--radius-card)] overflow-hidden flex flex-col">
       <Link href={href} className="relative block aspect-square bg-white border-b border-line overflow-hidden">
         {image ? (
           <StoreImage
@@ -92,11 +92,18 @@ export default function ProductCard({ product }: { product: UiProduct }) {
 
 export function ProductGrid({ products }: { products: UiProduct[] }) {
   return (
+    // Las columnas dependen del lugar que tiene la grilla (no de la pantalla):
+    // en el catálogo comparte el ancho con los filtros. 2 → 3 → 4 columnas.
     // data-reveal-stagger: las tarjetas entran una tras otra al hacer scroll.
-    <div data-reveal-stagger className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-5">
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
-      ))}
+    <div className="@container">
+      <div
+        data-reveal-stagger
+        className="grid grid-cols-2 gap-3 @min-[42rem]:grid-cols-3 @min-[58rem]:grid-cols-4 sm:gap-5"
+      >
+        {products.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
     </div>
   )
 }

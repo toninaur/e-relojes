@@ -343,6 +343,28 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Nuestro local: fotos de las vitrinas */}
+      <section id="local" className="section-y bg-white border-b border-line">
+        <div className="wrap">
+          <SectionHead title={landing.store.title} text={landing.store.text} />
+          <div data-reveal-stagger className="grid gap-4 grid-cols-2 min-[980px]:grid-cols-4">
+            {landing.store.photos.map((photo) => (
+              <figure key={photo.src} className="m-0 group rounded-[var(--radius-card)] overflow-hidden bg-paper shadow-card">
+                <StoreImage
+                  src={photo.src}
+                  alt={photo.alt}
+                  width={900}
+                  height={1200}
+                  sizes="(min-width: 980px) 25vw, 50vw"
+                  className="aspect-[3/4] object-cover w-full h-auto transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
+                />
+                <figcaption className="px-4 py-3 text-[0.93rem] font-semibold">{photo.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Ubicación */}
       <section id="ubicacion" className="section-y">
         <div className="wrap">

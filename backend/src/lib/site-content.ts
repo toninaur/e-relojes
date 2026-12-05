@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { SITE_CONTENT_MODULE } from '../modules/site-content'
 import type SiteContentModuleService from '../modules/site-content/service'
 import { BUILTIN_BRAND_LOGOS, type BrandLogo } from './brand-logos'
+import { CAMBIOS, PRIVACIDAD, TERMINOS } from './legal-texts'
 
 // Contenido de la tienda que el cliente edita en el panel:
 // - Páginas → páginas legales (términos, cambios y devoluciones, privacidad).
@@ -65,14 +66,22 @@ type BrandsData = z.infer<typeof brandsSchema>
 const sameLogo = (a: BrandLogo | null | undefined, b: BrandLogo | null | undefined) =>
   (a ?? null) === (b ?? null) || (!!a && !!b && a.url === b.url && a.width === b.width && a.height === b.height)
 
-function legal(title: string) {
-  return { schema: legalSchema, defaults: { title, body: '' } }
+type LegalData = z.infer<typeof legalSchema>
+
+// Texto de fábrica (lib/legal-texts.ts); también si se guardó la página sin
+// texto, así nunca queda una página legal vacía.
+function legal(title: string, body: string) {
+  return {
+    schema: legalSchema,
+    defaults: { title, body },
+    onRead: (data: LegalData): LegalData => (data.body.trim() ? data : { ...data, body }),
+  }
 }
 
 export const CONTENT = {
-  'pagina-terminos': legal('Términos y condiciones'),
-  'pagina-cambios-y-devoluciones': legal('Cambios y devoluciones'),
-  'pagina-privacidad': legal('Política de privacidad'),
+  'pagina-terminos': legal('Términos y condiciones', TERMINOS),
+  'pagina-cambios-y-devoluciones': legal('Cambios y devoluciones', CAMBIOS),
+  'pagina-privacidad': legal('Política de privacidad', PRIVACIDAD),
   // Sin guardar, la tienda muestra los productos con el tag "destacado".
   'portada-destacados': { schema: featuredSchema, defaults: { product_ids: [] as string[] } },
   'portada-perfumes': {

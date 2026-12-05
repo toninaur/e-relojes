@@ -120,12 +120,12 @@ export default async function BrandsPage() {
                 <div
                   key={l}
                   id={`letra-${l === '#' ? 'numeros' : l}`}
-                  className="grid grid-cols-[2.75rem_1fr] sm:grid-cols-[5rem_1fr] gap-x-4 py-6 sm:py-8 border-b border-line scroll-mt-[100px]"
+                  className="grid grid-cols-1 min-[480px]:grid-cols-[2.75rem_minmax(0,1fr)] sm:grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-6 sm:py-8 border-b border-line scroll-mt-[100px]"
                 >
                   <span aria-hidden className="font-display font-semibold text-[2.1rem] sm:text-[2.8rem] leading-none text-[#c9c4ba]">
                     {l}
                   </span>
-                  <ul className="grid min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 gap-2.5 m-0 p-0 list-none">
+                  <ul className="grid grid-cols-1 min-w-0 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 gap-2.5 m-0 p-0 list-none">
                     {groups.get(l)!.map((b) => (
                       <li key={b.handle}>
                         <BrandRow brand={b} />
@@ -235,11 +235,11 @@ function BrandRow({ brand: b }: { brand: BrandSummary }) {
     >
       <span
         className={`relative grid place-items-center h-14 shrink-0 rounded-lg overflow-hidden ${
-          logo ? 'w-28 bg-paper px-2.5' : 'w-14 border border-line bg-white'
+          logo ? 'w-[5.5rem] min-[400px]:w-28 bg-paper px-2 min-[400px]:px-2.5' : 'w-14 border border-line bg-white'
         }`}
       >
         {logo ? (
-          <BrandLogo logo={logo} title={b.title} decorative height={30} maxWidth={92} />
+          <BrandLogo logo={logo} title={b.title} decorative height={30} maxWidth={92} className="max-w-full h-auto" />
         ) : b.images[0] ? (
           <StoreImage src={b.images[0]} alt="" fill sizes="56px" className="object-contain p-1" />
         ) : (

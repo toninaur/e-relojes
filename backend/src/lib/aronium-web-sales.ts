@@ -611,3 +611,12 @@ export async function webSaleStockAdjustments(
   }
   return out
 }
+
+/**
+ * Antes de borrar un pedido cancelado: si la proforma o la venta en Aronium
+ * todavía no se anuló, el pedido tiene que quedar a la vista para resolverlo.
+ */
+export async function aroniumBlocksDelete(container: MedusaContainer, orderId: string): Promise<boolean> {
+  const sale = await findByOrder(container, orderId)
+  return sale?.status === 'cancel_pending'
+}

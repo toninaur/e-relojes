@@ -92,6 +92,17 @@ export const landing = {
     { text: 'Bastante rápidos en el momento de contestar a los mensajes, la atención a la hora de recoger el producto en la tienda muy buena, y el producto y su presentación genial.', author: 'Lucas Menesse' },
     { text: 'La atención fué lo que más me gustó, la variedad de relojes es interesante y los precios bastante buenos… Los relojes son originales.', author: 'René Murillo' },
   ],
+  // Fotos del local (public/images/local), 900×1200.
+  store: {
+    title: 'Nuestro local',
+    text: 'Vitrinas con cientos de relojes a la vista, además de estuches, billeteras, corbatas y pulseras. Vení a probártelos sin compromiso.',
+    photos: [
+      { src: '/images/local/vitrina-relojes.jpg', alt: 'Vitrina con relojes Invicta, U.S. Polo Assn. y Casio, y bolsos de cuero arriba', caption: 'Relojes de todas las marcas' },
+      { src: '/images/local/vitrina-casio.jpg', alt: 'Vitrina de relojes Casio de dama y caballero con sus precios', caption: 'Casio para todos los gustos' },
+      { src: '/images/local/mostrador-pulseras.jpg', alt: 'Mostrador con pulseras, pared de relojes Skmei y organizador de mallas', caption: 'Pulseras, mallas y repuestos' },
+      { src: '/images/local/vitrina-accesorios.jpg', alt: 'Vitrina con estuches para relojes, billeteras Tommy Hilfiger y corbatas', caption: 'Estuches, billeteras y corbatas' },
+    ],
+  },
   location: {
     title: 'Visitanos',
     text: 'Vení a ver los relojes en persona antes de comprar.',

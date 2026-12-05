@@ -51,11 +51,12 @@ export default function AddToCartButton({ product, className = '' }: { product: 
       disabled={soldOut || maxed || state === 'adding'}
       className={`btn btn-dark ${className}`}
     >
-      {/* En celular la tarjeta es angosta (y lleva el botón de WhatsApp al lado). */}
+      {/* Texto corto en celular, o cuando la tarjeta del producto es angosta
+          (lleva el botón de WhatsApp al lado). /card = la tarjeta. */}
       {label === t.addToCart ? (
         <>
-          <span className="sm:hidden">Agregar</span>
-          <span className="hidden sm:inline">{label}</span>
+          <span className="hidden max-sm:inline @max-[16.5rem]/card:inline">Agregar</span>
+          <span className="inline max-sm:hidden @max-[16.5rem]/card:hidden">{label}</span>
         </>
       ) : (
         label
