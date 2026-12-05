@@ -18,6 +18,10 @@ export const brand = {
   },
   // Catálogos en PDF que el local comparte por Drive.
   catalogsUrl: 'https://drive.google.com/drive/folders/1TznXmLfO0PEeuW9-vA1lI9IiPtmZvw0F',
+  // Páginas legales (términos, cambios y devoluciones, privacidad): ocultas
+  // hasta que e-relojes apruebe los textos (Panel → Páginas). En false dan 404 y
+  // no aparecen en el pie, el carrito ni el sitemap.
+  legalPagesVisible: false as boolean,
   social: [
     { label: 'Instagram', handle: '@e.relojes_paraguay', url: 'https://www.instagram.com/e.relojes_paraguay/' },
     { label: 'TikTok', handle: '@e.relojes_paraguay', url: 'https://www.tiktok.com/@e.relojes_paraguay' },

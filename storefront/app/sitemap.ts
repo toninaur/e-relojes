@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { absoluteUrl } from '@/lib/brand'
+import { absoluteUrl, brand } from '@/lib/brand'
 import { sdk } from '@/lib/medusa/client'
 import { getBrandSettings } from '@/lib/medusa/brands'
 import { listBrands, listCategories } from '@/lib/medusa/catalog'
@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     listBrands(),
     getBrandSettings(),
     // Solo las páginas legales que tienen texto.
-    Promise.all(LEGAL_PAGES.map(async (p) => ((await getContent(p.key))?.data.body.trim() ? p.path : null))),
+    brand.legalPagesVisible ? Promise.all(LEGAL_PAGES.map(async (p) => ((await getContent(p.key))?.data.body.trim() ? p.path : null))) : ([] as (string | null)[]),
   ])
   return [
     { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },

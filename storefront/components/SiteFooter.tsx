@@ -29,13 +29,15 @@ export default function SiteFooter() {
             © {new Date().getFullYear()} {brand.legalName}. Los precios están sujetos a variaciones y el stock de cada
             modelo es limitado.
           </small>
-          <nav aria-label="Legales" className="flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem]">
-            {LEGAL_PAGES.map((p) => (
-              <Link key={p.path} href={p.path} className="text-white/70 no-underline hover:underline hover:text-white">
-                {p.label}
-              </Link>
-            ))}
-          </nav>
+          {brand.legalPagesVisible && (
+            <nav aria-label="Legales" className="flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem]">
+              {LEGAL_PAGES.map((p) => (
+                <Link key={p.path} href={p.path} className="text-white/70 no-underline hover:underline hover:text-white">
+                  {p.label}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
       </div>
     </footer>

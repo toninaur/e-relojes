@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { brand } from '@/lib/brand'
 import { getContent, toBlocks, type ContentKey } from '@/lib/medusa/content'
 
 // Página legal (términos, cambios y devoluciones, privacidad). El título y el
@@ -14,6 +15,7 @@ export const LEGAL_PAGES: { key: LegalKey; path: string; label: string }[] = [
 ]
 
 export async function legalMetadata(key: LegalKey, path: string): Promise<Metadata> {
+  if (!brand.legalPagesVisible) return { robots: { index: false, follow: false } }
   const content = await getContent(key)
   if (!content) return {}
   const empty = !content.data.body.trim()
@@ -26,6 +28,7 @@ export async function legalMetadata(key: LegalKey, path: string): Promise<Metada
 }
 
 export default async function LegalPage({ contentKey }: { contentKey: LegalKey }) {
+  if (!brand.legalPagesVisible) notFound()
   const content = await getContent(contentKey)
   if (!content) notFound()
   const blocks = toBlocks(content.data.body)

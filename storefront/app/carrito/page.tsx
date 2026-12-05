@@ -668,17 +668,19 @@ export default function CheckoutPage() {
                   {!selectedOption && (
                     <p className="text-[0.9rem] text-muted m-0">{deliveryActive && shippingOptions.length ? t.deliveryCityRequired : t.shippingLoading}</p>
                   )}
-                  <p className="text-[0.85rem] text-muted m-0">
-                    Al enviar el pedido aceptás los{' '}
-                    <Link href="/terminos" className="underline hover:text-ink" target="_blank">
-                      términos y condiciones
-                    </Link>{' '}
-                    y la política de{' '}
-                    <Link href="/cambios-y-devoluciones" className="underline hover:text-ink" target="_blank">
-                      cambios y devoluciones
-                    </Link>
-                    .
-                  </p>
+                  {brand.legalPagesVisible && (
+                    <p className="text-[0.85rem] text-muted m-0">
+                      Al enviar el pedido aceptás los{' '}
+                      <Link href="/terminos" className="underline hover:text-ink" target="_blank">
+                        términos y condiciones
+                      </Link>{' '}
+                      y la política de{' '}
+                      <Link href="/cambios-y-devoluciones" className="underline hover:text-ink" target="_blank">
+                        cambios y devoluciones
+                      </Link>
+                      .
+                    </p>
+                  )}
                 </div>
               </form>
 
