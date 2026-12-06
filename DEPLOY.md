@@ -75,6 +75,33 @@ poco tráfico anda en USD 5–15/mes.
    productos, el total y el link al pedido en el panel; responder el mail le
    escribe al cliente. Si falla, el pedido sigue igual y queda
    `[pedido-mail]` en los logs (`lib/order-email.ts`).
+
+   **Aviso de pedidos por WhatsApp** (opcional; con [CallMeBot](https://www.callmebot.com/blog/free-api-whatsapp-messages/), gratis):
+
+   ```
+   CALLMEBOT_WHATSAPP=<número:clave; varios separados por coma>
+   ```
+
+   Cada celular que recibe avisos se activa una vez: agendar el número de
+   CallMeBot que figura en su página, mandarle por WhatsApp
+   `I allow callmebot to send me messages` y anotar la clave (apikey) que
+   responde. El número va con código de país, sin `+` ni espacios
+   (ej. `595981123456:1234567`). Cada pedido nuevo manda cliente, teléfono,
+   productos, total y link al panel. Si falla, el pedido sigue igual y queda
+   `[pedido-whatsapp]` en los logs (`lib/order-whatsapp.ts`).
+
+   **Redis** (producción): servicio Redis en el proyecto y
+   `REDIS_URL=${{Redis.REDIS_URL}}` en el backend.
+
+   **Backup de las fotos** (job de cada noche, `lib/photos-backup.ts`), al
+   bucket de backups:
+
+   ```
+   PHOTOS_BACKUP_ENDPOINT=${{Bucket.ENDPOINT}}
+   PHOTOS_BACKUP_BUCKET=${{Bucket.BUCKET}}
+   PHOTOS_BACKUP_ACCESS_KEY_ID=${{Bucket.ACCESS_KEY_ID}}
+   PHOTOS_BACKUP_SECRET_ACCESS_KEY=${{Bucket.SECRET_ACCESS_KEY}}
+   ```
 4. **Volumen para las fotos:** clic derecho en el servicio → *Attach Volume* →
    mount path `/app/backend/.medusa/server/static`. Sin volumen, las fotos se
    pierden en cada deploy.
@@ -112,6 +139,19 @@ poco tráfico anda en USD 5–15/mes.
    hacer deploy. El backend tiene que estar andando antes (el build lee los
    productos del inicio).
 4. Deploy y abrir el dominio.
+
+## Backups
+
+Los backups automáticos de Railway son solo del plan Pro, así que se usa la
+plantilla oficial **Postgres Backup** (`railway deploy -t I4zGrH`): un bucket
+(`Bucket`) y un cron (`Backup CRON`, `0 7 * * *` = 04:00 de Paraguay) que hace
+`pg_dump` comprimido con `BACKUP_DATABASE_URL=${{Postgres.DATABASE_URL}}` y
+`PG_VERSION=18`. Las fotos del volumen se copian al mismo bucket en `fotos/`
+(job `photos-backup`, 04:30). Nada se borra solo del bucket.
+
+- Correr un backup ya: `railway cron run --service "Backup CRON" --yes`.
+- Restaurar: bajar el `.dump.gz` del bucket (Railway → Bucket → archivos),
+  `gunzip` y `pg_restore --clean --no-owner -d <DATABASE_URL> archivo.dump`.
 
 ## Pasar a producción (cuando el cliente confirme)
 
