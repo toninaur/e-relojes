@@ -77,16 +77,23 @@ export async function backupPhotos(config: PhotosBackupConfig) {
   const pending = pendingUploads(local, remote)
   let uploaded = 0
   const failed: string[] = []
+  const put = (key: string) =>
+    client.send(
+      new PutObjectCommand({
+        Bucket: config.bucket,
+        Key: PHOTOS_PREFIX + key,
+        Body: createReadStream(path.join(config.dir, key)),
+        ContentLength: local.get(key),
+      })
+    )
   for (const key of pending) {
     try {
-      await client.send(
-        new PutObjectCommand({
-          Bucket: config.bucket,
-          Key: PHOTOS_PREFIX + key,
-          Body: createReadStream(path.join(config.dir, key)),
-          ContentLength: local.get(key),
-        })
-      )
+      // El bucket corta si se le pide muy rápido ("reduce your request rate"):
+      // un reintento con espera; lo que igual falle se sube la noche siguiente.
+      await put(key).catch(async () => {
+        await new Promise((r) => setTimeout(r, 3000))
+        return put(key)
+      })
       uploaded++
     } catch (error) {
       failed.push(`${key}: ${error instanceof Error ? error.message : error}`)
