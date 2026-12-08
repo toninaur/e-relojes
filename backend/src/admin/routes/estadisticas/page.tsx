@@ -102,15 +102,39 @@ const FUNNEL_STEPS: Record<string, string> = {
   begin_checkout: 'Empezaron la compra',
   purchase: 'Compraron',
 }
+// Orígenes de Analytics (sessionSource) con nombre conocido. l.wl.co es el
+// acortador de links de WhatsApp; "ig", Instagram; "--sanitized--", Google
+// no lo identificó.
 const sourceLabel = (s: string) => {
-  const host = s.replace(/^(www|m|l|lm)\./, '')
   if (s === '(direct)') return 'Directo'
-  if (/instagram/.test(host)) return `Instagram (${s})`
-  if (/facebook|fb\.com/.test(host)) return `Facebook (${s})`
-  if (/tiktok/.test(host)) return `TikTok (${s})`
-  if (/whatsapp|wa\.me|l\.wl\.co/.test(host)) return `WhatsApp (${s})`
-  if (s === 'google') return 'Google'
+  if (s === '--sanitized--') return 'Sin identificar'
+  if (/(^|\.)wl\.co$|whatsapp|wa\.me/.test(s)) return 'WhatsApp'
+  if (s === 'ig' || /instagram/.test(s)) return 'Instagram'
+  if (s === 'fb' || /facebook|fb\.com/.test(s)) return 'Facebook'
+  if (/tiktok/.test(s)) return 'TikTok'
+  if (/chatgpt|openai/.test(s)) return 'ChatGPT'
+  if (/gemini\.google|bard/.test(s)) return 'Gemini'
+  if (/perplexity/.test(s)) return 'Perplexity'
+  if (/copilot|bing/.test(s)) return s.includes('bing') ? 'Bing' : 'Copilot'
+  if (s === 'google' || /(^|\.)google\./.test(s)) return 'Google'
   return s
+}
+// Mismo origen con distinto nombre (instagram.com, l.instagram.com, ig…):
+// una sola fila.
+const groupSources = (rows: { name: string; sessions: number }[]) => {
+  const out = new Map<string, number>()
+  for (const r of rows) out.set(sourceLabel(r.name), (out.get(sourceLabel(r.name)) ?? 0) + r.sessions)
+  return [...out].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value)
+}
+// Búsquedas: "Casio Edifice" y "casio edifice " son la misma.
+const groupSearches = (rows: { term: string; count: number }[]) => {
+  const out = new Map<string, { label: string; value: number }>()
+  for (const r of rows) {
+    const key = r.term.trim().toLocaleLowerCase('es')
+    const prev = out.get(key)
+    out.set(key, { label: prev?.label ?? r.term.trim(), value: (prev?.value ?? 0) + r.count })
+  }
+  return [...out.values()].sort((a, b) => b.value - a.value)
 }
 // Lunes primero (Analytics: 0 = domingo).
 const WEEK = [
@@ -128,8 +152,12 @@ const pct = (part: number, total: number) => (total > 0 ? `${((part / total) * 1
 const money = (n: number, currency: string) => `${currency === 'PYG' ? 'Gs.' : currency} ${Math.round(n).toLocaleString('es-PY')}`
 const duration = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`)
 const shortDate = (d: string) => d.split('-').reverse().slice(0, 2).join('/')
-const longDate = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString('es-PY', { weekday: 'long', day: 'numeric', month: 'long' })
+// "Domingo, 6 de diciembre": mayúscula solo al principio (la clase
+// capitalize de CSS la pone en cada palabra).
+const longDate = (d: string) => {
+  const s = new Date(`${d}T12:00:00`).toLocaleDateString('es-PY', { weekday: 'long', day: 'numeric', month: 'long' })
+  return s.charAt(0).toLocaleUpperCase('es') + s.slice(1)
+}
 const compact = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)} mil` : num(n))
 
 /** Marcas del eje: 0 y números redondos (1, 2 o 5 × 10ⁿ). */
@@ -148,7 +176,7 @@ function niceTicks(max: number, count = 4): number[] {
 const Delta = ({ current, previous, days }: { current: number; previous?: number; days: number }) => {
   if (previous === undefined) return null
   if (!previous) {
-    return current ? <Text size="xsmall" className="mt-0.5 text-ui-fg-muted">sin datos de los {days} días anteriores</Text> : null
+    return current ? <Text size="xsmall" className="mt-0.5 text-ui-fg-muted">sin datos para comparar</Text> : null
   }
   const change = (current - previous) / previous
   const same = Math.abs(change) < 0.005
@@ -170,23 +198,28 @@ const Kpi = ({ label, value, hint, delta }: { label: string; value: string; hint
   </div>
 )
 
-const kpiGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }
+// 6 por fila en pantallas comunes de computadora (≥ 1000 px de contenido);
+// 3 o 2 en pantallas más chicas.
+const kpiGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }
 
 const Empty = () => <Text size="small" className="text-ui-fg-muted">Todavía no hay datos.</Text>
 
 /** Barras horizontales ordenadas: nombre, cifra y la barra debajo. */
-const Bars = ({ rows, total: givenTotal, unit }: { rows: { label: string; value: number }[]; total?: number; unit?: string }) => {
+const PERSONAS: [string, string] = ['persona', 'personas']
+const VECES: [string, string] = ['vez', 'veces']
+
+const Bars = ({ rows, total: givenTotal, unit }: { rows: { label: string; value: number }[]; total?: number; unit?: [string, string] }) => {
   const max = Math.max(1, ...rows.map((r) => r.value))
   const total = givenTotal ?? rows.reduce((s, r) => s + r.value, 0)
   if (!rows.length) return <Empty />
   return (
     <div className="flex flex-col gap-2.5">
-      {rows.map((r) => (
-        <div key={r.label}>
+      {rows.map((r, i) => (
+        <div key={`${r.label}-${i}`}>
           <div className="flex justify-between gap-3">
             <Text size="small" className="min-w-0 truncate" title={r.label}>{r.label}</Text>
             <Text size="small" className="shrink-0 text-ui-fg-subtle tabular-nums">
-              {num(r.value)}{unit ? ` ${unit}` : ''} · {pct(r.value, total)}
+              {num(r.value)}{unit ? ` ${unit[r.value === 1 ? 0 : 1]}` : ''} · {pct(r.value, total)}
             </Text>
           </div>
           <div className="mt-1 rounded" style={{ height: 8, background: 'var(--bg-subtle)' }}>
@@ -225,17 +258,26 @@ const Card = ({ title, subtitle, action, children }: { title: string; subtitle?:
   </Container>
 )
 
+/**
+ * Ancho del contenedor del gráfico. Con ref de función: se vuelve a medir
+ * cada vez que el contenedor aparece (al volver de "Ver tabla" el gráfico es
+ * un elemento nuevo; con useRef + useEffect quedaba con ancho 0 y no se
+ * dibujaba).
+ */
 function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
   const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const el = ref.current
+  const observer = useRef<ResizeObserver | null>(null)
+  const ref = useCallback((el: T | null) => {
+    observer.current?.disconnect()
+    observer.current = null
     if (!el) return
     setWidth(el.clientWidth)
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
-    ro.observe(el)
-    return () => ro.disconnect()
+    observer.current = new ResizeObserver(([e]) => {
+      if (e.contentRect.width > 0) setWidth(e.contentRect.width)
+    })
+    observer.current.observe(el)
   }, [])
+  useEffect(() => () => observer.current?.disconnect(), [])
   return [ref, width] as const
 }
 
@@ -250,7 +292,11 @@ const LineKey = ({ color }: { color: string }) => (
   <span aria-hidden style={{ display: 'inline-block', width: 14, height: 2, borderRadius: 1, background: color, verticalAlign: 'middle' }} />
 )
 
-const Trend = ({ rows }: { rows: Day[] }) => {
+const Trend = ({ rows: allRows }: { rows: Day[] }) => {
+  // Los días del principio sin ningún dato son de antes de que Analytics
+  // empezara a medir: no se dibujan (parecería que nadie entró).
+  const firstData = allRows.findIndex((d) => d.users || d.sessions || d.views || d.orders)
+  const rows = firstData > 0 ? allRows.slice(firstData) : allRows
   const [boxRef, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
   const [table, setTable] = useState(false)
@@ -288,7 +334,10 @@ const Trend = ({ rows }: { rows: Day[] }) => {
   return (
     <Card
       title="Visitantes y visitas por día"
-      subtitle="Una persona puede entrar varias veces: cada entrada es una visita."
+      subtitle={
+        'Una persona puede entrar varias veces: cada entrada es una visita.' +
+        (firstData > 0 ? ` Hay datos desde el ${shortDate(rows[0].date)}.` : '')
+      }
       action={<TableToggle open={table} onClick={() => setTable((t) => !t)} />}
     >
       {table ? (
@@ -306,7 +355,7 @@ const Trend = ({ rows }: { rows: Day[] }) => {
             <Table.Body>
               {[...rows].reverse().map((r) => (
                 <Table.Row key={r.date}>
-                  <Table.Cell className="capitalize">{longDate(r.date)}</Table.Cell>
+                  <Table.Cell>{longDate(r.date)}</Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{num(r.users)}</Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{num(r.sessions)}</Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{num(r.views)}</Table.Cell>
@@ -375,7 +424,7 @@ const Trend = ({ rows }: { rows: Day[] }) => {
                 className="pointer-events-none absolute rounded-lg border px-3 py-2 shadow-elevation-flyout"
                 style={{ top: 4, left: flip ? Math.max(0, x(active) - 212) : tipLeft, width: 200, background: 'var(--bg-base)' }}
               >
-                <Text size="xsmall" className="mb-1 capitalize text-ui-fg-subtle">{longDate(a.date)}</Text>
+                <Text size="xsmall" className="mb-1 text-ui-fg-subtle">{longDate(a.date)}</Text>
                 {SERIES.map((s) => (
                   <div key={s.key} className="flex items-center gap-2">
                     <LineKey color={s.color} />
@@ -508,7 +557,9 @@ const Funnel = ({ steps, orders }: { steps: { step: string; users: number }[]; o
                 <div className="mt-1" style={{ height: 14, background: 'var(--bg-subtle)', borderRadius: 4 }}>
                   <div style={{ height: 14, width: `${(s.users / max) * 100}%`, minWidth: s.users ? 2 : 0, background: 'var(--viz-1)', borderRadius: '0 4px 4px 0' }} />
                 </div>
-                {i > 0 && prev > 0 && (
+                {/* Más de 100% no se muestra: pasa cuando alguien agregó al
+                    carrito antes del período y compró dentro de él. */}
+                {i > 0 && prev > 0 && s.users <= prev && (
                   <Text size="xsmall" className="mt-0.5 text-ui-fg-muted">{pct(s.users, prev)} de los del paso anterior siguió</Text>
                 )}
               </div>
@@ -618,11 +669,11 @@ const EstadisticasPage = () => {
             {a.funnel && <Funnel steps={a.funnel} orders={o?.count ?? 0} />}
             <Card title={a.new_vs_returning ? 'Visitantes nuevos y los que vuelven' : 'Desde qué dispositivo'}>
               {a.new_vs_returning && (
-                <Bars rows={a.new_vs_returning.map((r) => ({ label: VISITOR_TYPES[r.name] ?? r.name, value: r.users }))} unit="personas" />
+                <Bars rows={a.new_vs_returning.map((r) => ({ label: VISITOR_TYPES[r.name] ?? r.name, value: r.users }))} total={a.users} unit={PERSONAS} />
               )}
               <div className={a.new_vs_returning ? 'mt-6' : undefined}>
                 <Text size="small" weight="plus" className="mb-2">Desde qué dispositivo</Text>
-                <Bars rows={a.devices.map((d) => ({ label: DEVICES[d.name] ?? d.name, value: d.users }))} unit="personas" />
+                <Bars rows={a.devices.map((d) => ({ label: DEVICES[d.name] ?? d.name, value: d.users }))} unit={PERSONAS} />
               </div>
             </Card>
           </div>
@@ -635,7 +686,7 @@ const EstadisticasPage = () => {
             </Card>
             {a.sources && (
               <Card title="Sitios y redes que los traen" subtitle="Visitas por origen.">
-                <Bars rows={a.sources.map((s) => ({ label: sourceLabel(s.name), value: s.sessions }))} total={a.sessions} />
+                <Bars rows={groupSources(a.sources)} total={a.sessions} />
               </Card>
             )}
           </div>
@@ -643,7 +694,7 @@ const EstadisticasPage = () => {
           <div className="grid gap-4 lg:grid-cols-2">
             {a.cities && (
               <Card title="Ciudades" subtitle="Aproximada, según la conexión de cada visitante.">
-                <Bars rows={a.cities.map((c) => ({ label: c.name, value: c.users }))} total={a.users} unit="personas" />
+                <Bars rows={a.cities.map((c) => ({ label: c.name, value: c.users }))} total={a.users} unit={PERSONAS} />
               </Card>
             )}
             <Card title="Lo que buscan en la tienda" subtitle="Búsquedas en el catálogo.">
@@ -652,7 +703,7 @@ const EstadisticasPage = () => {
                   Activar en Analytics → Administrar → Flujos de datos → la tienda → Medición mejorada → "Búsqueda en el sitio" (parámetro q).
                 </Text>
               ) : (
-                <Bars rows={(a.searches ?? []).map((s) => ({ label: s.term, value: s.count }))} unit="veces" />
+                <Bars rows={groupSearches(a.searches ?? [])} unit={VECES} />
               )}
             </Card>
           </div>
@@ -672,8 +723,10 @@ const EstadisticasPage = () => {
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
-                    {a.pages.map((pg) => (
-                      <Table.Row key={pg.path}>
+                    {/* La misma dirección puede venir con varios títulos
+                        (/catalogo con distintos filtros). */}
+                    {a.pages.map((pg, i) => (
+                      <Table.Row key={`${pg.path}-${i}`}>
                         <Table.Cell className="max-w-0 truncate" title={pg.path}>{pageLabel(pg.path, pg.title)}</Table.Cell>
                         <Table.Cell className="text-right tabular-nums">{num(pg.views)}</Table.Cell>
                         <Table.Cell className="text-right tabular-nums">{num(pg.users)}</Table.Cell>
