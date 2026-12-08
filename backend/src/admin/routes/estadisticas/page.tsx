@@ -91,6 +91,7 @@ const CHANNELS: Record<string, string> = {
   'Organic Shopping': 'Google Shopping',
   Referral: 'Otros sitios',
   Email: 'Correo',
+  'AI Assistant': 'Asistentes de IA (ChatGPT, Gemini…)',
   Unassigned: 'Sin identificar',
 }
 const DEVICES: Record<string, string> = { mobile: 'Celular', desktop: 'Computadora', tablet: 'Tablet' }
