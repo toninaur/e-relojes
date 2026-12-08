@@ -110,7 +110,9 @@ Con los proveedores que alojan la tienda y con Google y Meta, para las medicione
 Con las autoridades, cuando la ley lo exija (por ejemplo, datos de facturación ante la DNIT).
 
 # Cookies
-Las cookies son archivos chicos que el navegador guarda. Usamos las necesarias para que funcione el carrito y, si están activas, las de medición de Google y Meta. Podés borrarlas o bloquearlas desde la configuración de tu navegador; el carrito podría dejar de funcionar.
+Las cookies son archivos chicos que el navegador guarda. Usamos las necesarias para que funcione el carrito y las de medición de Google (Google Analytics). Las de publicidad de Google y Meta solo se activan si las aceptás.
+
+Al entrar a la tienda te preguntamos si las aceptás. Mientras no elijas, medimos las visitas con Google Analytics; si rechazás, dejamos de hacerlo y borramos esas cookies. Podés cambiar tu elección cuando quieras desde «Cookies», al pie de cada página. También podés borrarlas o bloquearlas desde la configuración de tu navegador; el carrito podría dejar de funcionar.
 
 # Cuánto tiempo los guardamos
 Los datos de los pedidos se guardan mientras haga falta para la venta, la garantía y las obligaciones contables y tributarias. Después se eliminan o se anonimizan.

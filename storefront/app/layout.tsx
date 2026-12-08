@@ -10,6 +10,8 @@ import WhatsAppFloat from '@/components/WhatsAppFloat'
 import MotionEffects from '@/components/MotionEffects'
 import Script from 'next/script'
 import Analytics from '@/components/Analytics'
+import CookieBanner from '@/components/CookieBanner'
+import { CONSENT_KEY } from '@/lib/consent'
 import './globals.css'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim()
@@ -78,16 +80,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <WhatsAppFloat />
         </CartProvider>
         <MotionEffects />
-        {/* Google Analytics, parte 1: la cola (dataLayer) y la configuración,
-            antes de que arranque la tienda. Así ningún evento se pierde
-            (ver producto, carrito, compra): quedan en la cola hasta que
-            llega gtag.js, que carga components/Analytics.tsx al final. */}
+        {/* Google Analytics, parte 1: la cola (dataLayer), el estado de las
+            cookies y la configuración, antes de que arranque la tienda. Así
+            ningún evento se pierde (ver producto, carrito, compra): quedan en
+            la cola hasta que llega gtag.js, que carga components/Analytics.tsx
+            al final. El estado de las cookies sigue la regla de
+            lib/consent.ts (googleConsent) con la misma clave guardada. */}
         {GA_ID && (
           <Script id="ga4" strategy="beforeInteractive">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`}
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;` +
+              `var c=null;try{c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)})}catch(e){}var ads=c==='granted'?'granted':'denied';` +
+              `gtag('consent','default',{ad_storage:ads,ad_user_data:ads,ad_personalization:ads,analytics_storage:c==='denied'?'denied':'granted'});` +
+              `gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`}
           </Script>
         )}
         <Analytics />
+        <CookieBanner />
       </body>
     </html>
   )

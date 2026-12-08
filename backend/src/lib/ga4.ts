@@ -70,12 +70,21 @@ export type ReportRequest = {
   orderByMetric?: string
   /** Solo las filas de este evento (p. ej. whatsapp_click). */
   eventName?: string
+  /** Solo las filas de estos eventos (embudo de compra). */
+  eventNames?: string[]
 }
 
 export type ReportRow = { dims: string[]; values: number[] }
 
+function eventFilter(req: ReportRequest) {
+  if (req.eventName) return { filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: req.eventName } } }
+  if (req.eventNames?.length) return { filter: { fieldName: 'eventName', inListFilter: { values: req.eventNames } } }
+  return null
+}
+
 export async function runReport(config: Ga4Config, req: ReportRequest): Promise<ReportRow[]> {
   const token = await accessToken(config.account)
+  const filter = eventFilter(req)
   const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${config.propertyId}:runReport`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -84,9 +93,7 @@ export async function runReport(config: Ga4Config, req: ReportRequest): Promise<
       dimensions: (req.dimensions ?? []).map((name) => ({ name })),
       metrics: req.metrics.map((name) => ({ name })),
       ...(req.limit ? { limit: req.limit } : {}),
-      ...(req.eventName
-        ? { dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: req.eventName } } } }
-        : {}),
+      ...(filter ? { dimensionFilter: filter } : {}),
       ...(req.orderByMetric ? { orderBys: [{ metric: { metricName: req.orderByMetric }, desc: true }] } : {}),
     }),
   })

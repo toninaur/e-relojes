@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
 import { trackWhatsApp, type TrackedItem } from '@/lib/analytics'
+import { CONSENT_KEY } from '@/lib/consent'
 
 // Google Analytics 4 y Pixel de Meta. Cada uno se carga solo si su id está en
 // las variables del servicio storefront en Railway:
@@ -77,7 +78,7 @@ export default function Analytics() {
       )}
       {PIXEL_ID && (
         <Script id="meta-pixel" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(PIXEL_ID)});fbq('track','PageView');`}
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');var c=null;try{c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)})}catch(e){}fbq('consent',c==='granted'?'grant':'revoke');fbq('init',${JSON.stringify(PIXEL_ID)});fbq('track','PageView');`}
         </Script>
       )}
     </>

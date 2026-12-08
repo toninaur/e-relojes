@@ -59,4 +59,15 @@ describe('Google Analytics (Panel → Estadísticas)', () => {
       filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: 'whatsapp_click' } },
     })
   })
+
+  it('filtra por varios eventos (embudo de compra)', async () => {
+    let report: any
+    jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('oauth2')) return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }))
+      report = JSON.parse(String(init?.body))
+      return new Response(JSON.stringify({ rows: [] }))
+    })
+    await runReport({ propertyId: '123', account }, { dimensions: ['eventName'], metrics: ['totalUsers'], startDate: '7daysAgo', eventNames: ['view_item', 'purchase'] })
+    expect(report.dimensionFilter).toEqual({ filter: { fieldName: 'eventName', inListFilter: { values: ['view_item', 'purchase'] } } })
+  })
 })

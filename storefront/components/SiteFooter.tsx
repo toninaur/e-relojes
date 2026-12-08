@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { brand, whatsappUrl } from '@/lib/brand'
 import { LEGAL_PAGES } from '@/components/legal/LegalPage'
 import StoreImage from '@/components/StoreImage'
+import CookieSettingsButton from '@/components/CookieSettingsButton'
 
 export default function SiteFooter() {
   return (
@@ -29,15 +30,15 @@ export default function SiteFooter() {
             © {new Date().getFullYear()} {brand.legalName}. Los precios están sujetos a variaciones y el stock de cada
             modelo es limitado.
           </small>
-          {brand.legalPagesVisible && (
-            <nav aria-label="Legales" className="flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem]">
-              {LEGAL_PAGES.map((p) => (
+          <nav aria-label="Legales" className="flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem]">
+            {brand.legalPagesVisible &&
+              LEGAL_PAGES.map((p) => (
                 <Link key={p.path} href={p.path} className="text-white/70 no-underline hover:underline hover:text-white">
                   {p.label}
                 </Link>
               ))}
-            </nav>
-          )}
+            <CookieSettingsButton />
+          </nav>
         </div>
       </div>
     </footer>
