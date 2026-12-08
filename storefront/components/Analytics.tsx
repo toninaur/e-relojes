@@ -69,13 +69,11 @@ export default function Analytics() {
 
   return (
     <>
+      {/* Google Analytics, parte 2: la librería (unos 170 KB) se baja cuando
+          la página ya cargó, para no competir con lo que se ve primero
+          (PageSpeed). La cola y la configuración están en app/layout.tsx. */}
       {GA_ID && (
-        <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`} strategy="afterInteractive" />
-          <Script id="ga4" strategy="afterInteractive">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`}
-          </Script>
-        </>
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`} strategy="lazyOnload" />
       )}
       {PIXEL_ID && (
         <Script id="meta-pixel" strategy="afterInteractive">

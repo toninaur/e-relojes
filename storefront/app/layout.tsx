@@ -8,8 +8,11 @@ import type { MenuBrand } from '@/components/BrandsMenu'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppFloat from '@/components/WhatsAppFloat'
 import MotionEffects from '@/components/MotionEffects'
+import Script from 'next/script'
 import Analytics from '@/components/Analytics'
 import './globals.css'
+
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim()
 
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' })
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree', display: 'swap' })
@@ -75,6 +78,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <WhatsAppFloat />
         </CartProvider>
         <MotionEffects />
+        {/* Google Analytics, parte 1: la cola (dataLayer) y la configuración,
+            antes de que arranque la tienda. Así ningún evento se pierde
+            (ver producto, carrito, compra): quedan en la cola hasta que
+            llega gtag.js, que carga components/Analytics.tsx al final. */}
+        {GA_ID && (
+          <Script id="ga4" strategy="beforeInteractive">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`}
+          </Script>
+        )}
         <Analytics />
       </body>
     </html>
